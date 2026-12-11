@@ -1,0 +1,124 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // True when the request comes from an authenticated Firebase user.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Read the signed-in user's role from users/{uid}, or '' if the doc does not exist yet.
+    function userRole() {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) ? get(path).data.role : '';
+    }
+
+    // True when the signed-in user has the admin role.
+    function isAdmin() {
+      return isSignedIn() && userRole() == 'admin';
+    }
+
+    // True when the signed-in user has the teacher role.
+    function isTeacher() {
+      return isSignedIn() && userRole() == 'teacher';
+    }
+
+    // True when the signed-in teacher is assigned to the given courseId.
+    function teachesCourse(courseId) {
+      let coursePath = /databases/$(database)/documents/courses/$(courseId);
+      return isTeacher()
+        && exists(coursePath)
+        && get(coursePath).data.teacherId == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      // Users can read their own profile; admins and teachers can read all user profiles.
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin() || isTeacher());
+
+      // Users can create only their own doc with role == "student"; admins can create any user.
+      allow create: if (isSignedIn() && request.auth.uid == uid && request.resource.data.role == 'student')
+        || isAdmin();
+
+      // Users can update their own doc without changing role; admins can update other users (including role).
+      allow update: if (isSignedIn() && request.auth.uid == uid && request.resource.data.role == resource.data.role)
+        || (isAdmin() && request.auth.uid != uid);
+
+      // Only admins can delete user docs, and they cannot delete their own doc.
+      allow delete: if isAdmin() && request.auth.uid != uid;
+    }
+
+    match /courses/{courseId} {
+      // Any signed-in user can view courses.
+      allow read: if isSignedIn();
+
+      // Only admins can create or delete courses.
+      allow create, delete: if isAdmin();
+
+      // Admins can update any course field; assigned teachers can update only materials, classroomCode, and resultUrl.
+      allow update: if isAdmin()
+        || (isTeacher()
+          && resource.data.teacherId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'materials',
+            'classroomCode',
+            'resultUrl'
+          ]));
+    }
+
+    match /enrollments/{enrollmentId} {
+      // Any signed-in user can read enrollments.
+      allow read: if isSignedIn();
+
+      // Only admins can enroll or unenroll students.
+      allow write: if isAdmin();
+    }
+
+    match /events/{eventId} {
+      // Any signed-in user can read events.
+      allow read: if isSignedIn();
+
+      // Admins can create any event; teachers can create events only for courses they teach.
+      allow create: if isAdmin() || teachesCourse(request.resource.data.courseId);
+
+      // Admins can update any event; teachers can update events only for courses they teach.
+      allow update: if isAdmin()
+        || (teachesCourse(resource.data.courseId) && teachesCourse(request.resource.data.courseId));
+
+      // Admins can delete any event; teachers can delete events only for courses they teach.
+      allow delete: if isAdmin() || teachesCourse(resource.data.courseId);
+    }
+
+    match /notices/{noticeId} {
+      // Any signed-in user can read notices.
+      allow read: if isSignedIn();
+
+      // Only admins can create, update, or delete notices.
+      allow write: if isAdmin();
+    }
+
+    match /attendance/{attendanceId} {
+      // Admins can read all attendance; teachers can read records for courses they teach (including checking non-existent dates).
+      allow read: if isAdmin()
+        || (isTeacher() && (resource == null || teachesCourse(resource.data.courseId)));
+
+      // Admins can write all attendance; teachers can create or update attendance only for courses they teach.
+      allow create, update: if isAdmin() || teachesCourse(request.resource.data.courseId);
+
+      // Admins can delete any attendance; teachers can delete attendance only for courses they teach.
+      allow delete: if isAdmin() || teachesCourse(resource.data.courseId);
+    }
+
+    match /config/{docId} {
+      // Any signed-in user can read app configuration such as config/app.resultPortalUrl.
+      allow read: if isSignedIn();
+
+      // Only admins can create, update, or delete app configuration.
+      allow write: if isAdmin();
+    }
+
+    // Deny access to any other collection by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

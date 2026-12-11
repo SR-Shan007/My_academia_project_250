@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "643651907526",
+    "project_id": "my-academia-c15ce",
+    "storage_bucket": "my-academia-c15ce.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:643651907526:android:a2ca28ea1e9ed3ea540cc7",
+        "android_client_info": {
+          "package_name": "com.example.university_cms"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyACqWzZgv76HpW2wrkoVWO3bGZDA0NvJc4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
