@@ -29,17 +29,40 @@ class _AttendanceSheetScreenState extends State<AttendanceSheetScreen> {
   bool _isExporting = false;
   int _retrySeed = 0;
 
-  Future<void> _exportPdf(List<AttendanceModel> sessions) async {
+  Future<void> _downloadPdf(List<AttendanceModel> sessions) async {
     setState(() => _isExporting = true);
     try {
-      await AttendancePdf.export(
+      await AttendancePdf.download(
         course: widget.course,
         students: widget.students,
         sessions: sessions,
       );
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        AppUtils.showErrorSnackBar(context, 'Failed to export attendance PDF.');
+        AppUtils.showErrorSnackBar(
+          context,
+          'Failed to download attendance PDF: $e',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  Future<void> _printPdf(List<AttendanceModel> sessions) async {
+    setState(() => _isExporting = true);
+    try {
+      await AttendancePdf.printSheet(
+        course: widget.course,
+        students: widget.students,
+        sessions: sessions,
+      );
+    } catch (e) {
+      if (mounted) {
+        AppUtils.showErrorSnackBar(
+          context,
+          'Failed to print attendance PDF: $e',
+        );
       }
     } finally {
       if (mounted) setState(() => _isExporting = false);
@@ -60,7 +83,7 @@ class _AttendanceSheetScreenState extends State<AttendanceSheetScreen> {
             }
             if (snapshot.hasError) {
               return ErrorState(
-                message: 'Could not load attendance records.',
+                message: 'Could not load attendance records: ${snapshot.error}',
                 retry: () => setState(() => _retrySeed++),
               );
             }
@@ -90,20 +113,34 @@ class _AttendanceSheetScreenState extends State<AttendanceSheetScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Row(
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Expanded(
-                        child: Text(
-                          '${sessions.length} classes • ${widget.students.length} students (Leave excluded from %)',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                      Text(
+                        '${sessions.length} classes • ${sortedStudents.length} students (Leave excluded from %)',
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
-                      PrimaryButton(
-                        label: 'Export PDF',
-                        icon: Icons.picture_as_pdf_outlined,
-                        isLoading: _isExporting,
-                        expand: false,
-                        onPressed: () => _exportPdf(sessions),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: _isExporting
+                                ? null
+                                : () => _downloadPdf(sessions),
+                            icon: const Icon(Icons.download_outlined, size: 18),
+                            label: const Text('Download PDF'),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          FilledButton.icon(
+                            onPressed:
+                                _isExporting ? null : () => _printPdf(sessions),
+                            icon: const Icon(Icons.print_outlined, size: 18),
+                            label: const Text('Print'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -120,8 +157,8 @@ class _AttendanceSheetScreenState extends State<AttendanceSheetScreen> {
                       scrollDirection: Axis.horizontal,
                       child: DataTable(
                         columns: [
-                          const DataColumn(label: Text('Student')),
-                          const DataColumn(label: Text('ID')),
+                          const DataColumn(label: Text('Reg. No.')),
+                          const DataColumn(label: Text('Name')),
                           ...sessions.map(
                             (s) => DataColumn(
                               label: Text(
@@ -159,8 +196,8 @@ class _AttendanceSheetScreenState extends State<AttendanceSheetScreen> {
 
                           return DataRow(
                             cells: [
-                              DataCell(Text(student.name)),
                               DataCell(Text(student.studentId ?? '-')),
+                              DataCell(Text(student.name)),
                               ...dateCells,
                               DataCell(Text('${pct.toStringAsFixed(1)}%')),
                             ],

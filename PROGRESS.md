@@ -50,3 +50,6 @@
 - **Fix 4 (T2 — Teacher dashboard classes)**:
   - *Decisions*: Added `RoutineService.watchTeacherPublishedRoutines(teacherUid)` (`published == true && teacherId == teacherUid`), handled stream errors with `ErrorState` + Retry, and expanded Upcoming Classes to enumerate all occurrences across the next 7 days (Mon=1..Sun=7 + one-off dates).
   - *Files changed*: `lib/services/routine_service.dart`, `lib/features/teacher/home_tab.dart`, `PROGRESS.md`.
+- **Fix 5 (T3 — Spreadsheet attendance grid & PDF)**:
+  - *Decisions*: Redesigned `TeacherAttendanceTab` as a spreadsheet grid with pinned left `Reg. No.` & `Name` columns (`ListView.builder` with synced vertical scroll controllers for 100+ students), horizontally scrollable date columns + active date column, tap-to-cycle `P -> A -> L` color-coded cells, "Mark all present", Month filter, `%` column (Leave excluded), Save to `attendance/{courseId_yyyy-MM-dd}`, and Download PDF (landscape) + Print buttons via `AttendancePdf`.
+  - *Files changed*: `lib/features/teacher/attendance_tab.dart`, `lib/features/teacher/attendance_sheet_screen.dart`, `lib/features/teacher/attendance_pdf.dart`, `PROGRESS.md`.

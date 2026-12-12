@@ -11,7 +11,7 @@ import '../../models/user_model.dart';
 class AttendancePdf {
   AttendancePdf._();
 
-  static Future<void> export({
+  static Future<pw.Document> _buildDocument({
     required CourseModel course,
     required List<UserModel> students,
     required List<AttendanceModel> sessions,
@@ -24,19 +24,17 @@ class AttendancePdf {
     final doc = pw.Document();
 
     final headers = <String>[
-      'Student',
-      'ID',
+      'Reg. No.',
+      'Name',
       ...sortedSessions.map(
         (s) => s.date.length >= 10 ? s.date.substring(5) : s.date,
       ),
-      'P / A / L',
       '%',
     ];
 
     final rows = sortedStudents.map((student) {
       var present = 0;
       var absent = 0;
-      var leave = 0;
       final marks = sortedSessions.map((session) {
         final status = session.records[student.uid];
         if (status == AttendanceStatus.present) {
@@ -48,7 +46,6 @@ class AttendancePdf {
           return 'A';
         }
         if (status == AttendanceStatus.leave) {
-          leave++;
           return 'L';
         }
         return '-';
@@ -60,10 +57,9 @@ class AttendancePdf {
       );
 
       return <String>[
-        student.name,
         student.studentId ?? '-',
+        student.name,
         ...marks,
-        '$present/$absent/$leave',
         '${pct.toStringAsFixed(1)}%',
       ];
     }).toList();
@@ -75,22 +71,22 @@ class AttendancePdf {
         build: (_) => [
           pw.Text(
             '${course.code} — ${course.name}',
-            style: const pw.TextStyle(
+            style: pw.TextStyle(
               fontSize: 16,
               fontWeight: pw.FontWeight.bold,
             ),
           ),
           pw.SizedBox(height: 4),
           pw.Text(
-            'Attendance Report (${sortedSessions.length} classes, '
-            '${students.length} students • Leave excluded from %)',
+            'Attendance Sheet (${sortedSessions.length} classes, '
+            '${sortedStudents.length} students • Leave excluded from %)',
             style: const pw.TextStyle(fontSize: 10),
           ),
           pw.SizedBox(height: 12),
           pw.TableHelper.fromTextArray(
             headers: headers,
             data: rows,
-            headerStyle: const pw.TextStyle(
+            headerStyle: pw.TextStyle(
               fontWeight: pw.FontWeight.bold,
               fontSize: 9,
             ),
@@ -104,6 +100,35 @@ class AttendancePdf {
       ),
     );
 
+    return doc;
+  }
+
+  static Future<void> download({
+    required CourseModel course,
+    required List<UserModel> students,
+    required List<AttendanceModel> sessions,
+  }) async {
+    final doc = await _buildDocument(
+      course: course,
+      students: students,
+      sessions: sessions,
+    );
+    await Printing.sharePdf(
+      bytes: await doc.save(),
+      filename: '${course.code}_attendance.pdf',
+    );
+  }
+
+  static Future<void> printSheet({
+    required CourseModel course,
+    required List<UserModel> students,
+    required List<AttendanceModel> sessions,
+  }) async {
+    final doc = await _buildDocument(
+      course: course,
+      students: students,
+      sessions: sessions,
+    );
     await Printing.layoutPdf(
       name: '${course.code}_attendance.pdf',
       onLayout: (_) async => doc.save(),
