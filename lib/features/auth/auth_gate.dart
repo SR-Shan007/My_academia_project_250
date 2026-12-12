@@ -13,6 +13,7 @@ import '../admin/admin_shell.dart';
 import '../student/student_home.dart';
 import '../teacher/teacher_home.dart';
 import 'login_screen.dart';
+import 'verify_email_screen.dart';
 import 'wrong_platform_screen.dart';
 
 class AuthGate extends StatefulWidget {
@@ -24,6 +25,13 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   int _retrySeed = 0;
+  String? _signOutNotice;
+
+  Future<void> _signOutInactive(AuthService authService) async {
+    _signOutNotice =
+        'Your account has been deactivated. Contact an administrator.';
+    await authService.signOut();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +59,14 @@ class _AuthGateState extends State<AuthGate> {
 
         final firebaseUser = authSnapshot.data;
         if (firebaseUser == null) {
-          return const LoginScreen();
+          return LoginScreen(noticeMessage: _signOutNotice);
+        }
+
+        // Block everything until emailVerified is true.
+        if (!firebaseUser.emailVerified) {
+          return VerifyEmailScreen(
+            onVerified: () => setState(() => _retrySeed++),
+          );
         }
 
         return StreamBuilder<UserModel?>(
@@ -72,9 +87,19 @@ class _AuthGateState extends State<AuthGate> {
 
             final user = profileSnapshot.data;
             if (user == null) {
-              return _ProfileErrorScreen(
-                message: 'Your account profile was not found in Firestore.',
-                onRetry: () => setState(() => _retrySeed++),
+              // Verified user whose profile doc hasn't been created yet.
+              return VerifyEmailScreen(
+                alreadyVerified: true,
+                onVerified: () => setState(() => _retrySeed++),
+              );
+            }
+
+            if (!user.active) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _signOutInactive(authService);
+              });
+              return const Scaffold(
+                body: LoadingView(message: 'Account deactivated. Signing out...'),
               );
             }
 

@@ -11,6 +11,8 @@ class AppColors {
   static const Color classEvent = Color(0xFF1976D2); // Blue
   static const Color examEvent = Color(0xFFD32F2F); // Red
   static const Color assignmentEvent = Color(0xFFEF6C00); // Orange
+  static const Color noticeEvent = Color(0xFF3F51B5); // Indigo
+  static const Color successGreen = Color(0xFF2E7D32); // Green
 
   static Color eventColor(String type) {
     switch (type) {
@@ -18,6 +20,8 @@ class AppColors {
         return examEvent;
       case EventTypes.assignment:
         return assignmentEvent;
+      case EventTypes.notice:
+        return noticeEvent;
       case EventTypes.classSession:
       default:
         return classEvent;
@@ -30,9 +34,48 @@ class AppColors {
         return Icons.quiz;
       case EventTypes.assignment:
         return Icons.assignment;
+      case EventTypes.notice:
+        return Icons.campaign;
       case EventTypes.classSession:
       default:
         return Icons.school;
+    }
+  }
+
+  static Color noticeCategoryColor(String category) {
+    switch (category) {
+      case NoticeCategories.suspension:
+        return examEvent;
+      case NoticeCategories.exam:
+        return assignmentEvent;
+      case NoticeCategories.registration:
+        return classEvent;
+      case NoticeCategories.departmental:
+        return successGreen;
+      case NoticeCategories.general:
+      default:
+        return noticeEvent;
+    }
+  }
+
+  static Color statusColor(String status) {
+    switch (status) {
+      case ResultStatus.published:
+      case AttendanceStatus.present:
+      case 'active':
+        return successGreen;
+      case ResultStatus.approved:
+        return classEvent;
+      case ResultStatus.submitted:
+      case AttendanceStatus.leave:
+        return warningAmber;
+      case ResultStatus.rejected:
+      case AttendanceStatus.absent:
+      case 'inactive':
+        return examEvent;
+      case ResultStatus.draft:
+      default:
+        return const Color(0xFF616161);
     }
   }
 }
@@ -104,7 +147,8 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(AppLayout.minTapTarget, AppLayout.minTapTarget),
+          minimumSize:
+              const Size(AppLayout.minTapTarget, AppLayout.minTapTarget),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.card),
           ),
@@ -112,7 +156,8 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(AppLayout.minTapTarget, AppLayout.minTapTarget),
+          minimumSize:
+              const Size(AppLayout.minTapTarget, AppLayout.minTapTarget),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.card),
           ),
@@ -120,7 +165,8 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: const Size(AppLayout.minTapTarget, AppLayout.minTapTarget),
+          minimumSize:
+              const Size(AppLayout.minTapTarget, AppLayout.minTapTarget),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(

@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
-import '../../core/utils.dart';
+import '../../core/theme.dart';
 import '../../core/widgets/widgets.dart';
+import '../../models/assignment_model.dart';
 import '../../models/course_model.dart';
-import '../../models/event_model.dart';
+import '../../models/exam_model.dart';
+import '../../models/routine_model.dart';
 import '../../models/user_model.dart';
+import '../../services/assignment_service.dart';
 import '../../services/course_service.dart';
-import '../../services/event_service.dart';
-import 'event_form_dialog.dart';
+import '../../services/exam_service.dart';
+import '../../services/routine_service.dart';
+import 'notices_screen.dart';
 
 class TeacherHomeTab extends StatefulWidget {
   const TeacherHomeTab({super.key});
@@ -20,28 +24,10 @@ class TeacherHomeTab extends StatefulWidget {
 
 class _TeacherHomeTabState extends State<TeacherHomeTab> {
   final _courseService = CourseService();
-  final _eventService = EventService();
+  final _routineService = RoutineService();
+  final _examService = ExamService();
+  final _assignmentService = AssignmentService();
   int _retrySeed = 0;
-
-  Future<void> _deleteEvent(EventModel event) async {
-    final confirmed = await ConfirmDialog.show(
-      context,
-      title: 'Delete Event',
-      message: 'Delete "${event.title}"?',
-      confirmLabel: 'Delete',
-      isDestructive: true,
-    );
-    if (!confirmed) return;
-
-    try {
-      await _eventService.deleteEvent(event.id);
-      if (mounted) AppUtils.showSuccessSnackBar(context, 'Event deleted.');
-    } catch (_) {
-      if (mounted) {
-        AppUtils.showErrorSnackBar(context, 'Could not delete event.');
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +38,7 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
       stream: _courseService.watchTeacherCourses(user.uid),
       builder: (context, courseSnap) {
         if (courseSnap.connectionState == ConnectionState.waiting) {
-          return const LoadingView(message: 'Loading your schedule...');
+          return const LoadingView(message: 'Loading dashboard...');
         }
         if (courseSnap.hasError) {
           return ErrorState(
@@ -62,109 +48,191 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
         }
 
         final courses = courseSnap.data ?? const <CourseModel>[];
-        if (courses.isEmpty) {
-          return const EmptyState(
-            icon: Icons.class_outlined,
-            message: 'No courses assigned to you yet.',
-          );
-        }
-
         final coursesById = {for (final c in courses) c.id: c};
-        final courseIds = courses.map((c) => c.id).toList();
+        final courseIds = courses.map((c) => c.id).toSet();
 
-        return StreamBuilder<List<EventModel>>(
-          stream: _eventService.watchEventsForCourses(courseIds),
-          builder: (context, eventSnap) {
-            if (eventSnap.connectionState == ConnectionState.waiting) {
-              return const LoadingView();
-            }
-            if (eventSnap.hasError) {
-              return ErrorState(
-                message: 'Could not load upcoming events.',
-                retry: () => setState(() => _retrySeed++),
-              );
-            }
-
-            final now = DateTime.now();
-            final startOfToday = DateTime(now.year, now.month, now.day);
-            final upcoming = (eventSnap.data ?? const <EventModel>[])
-                .where((e) => !e.dateTime.isBefore(startOfToday))
-                .toList();
-
-            return Column(
+        return ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
+            Row(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                    AppSpacing.sm,
+                Expanded(
+                  child: StatCard(
+                    label: 'My Courses',
+                    value: '${courses.length}',
+                    icon: Icons.class_outlined,
                   ),
-                  child: PrimaryButton(
-                    label: 'Add event',
-                    icon: Icons.add,
-                    onPressed: () => EventFormDialog.show(
-                      context,
-                      courses: courses,
-                      createdBy: user.uid,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: StatCard(
+                    label: 'Notices',
+                    value: 'View',
+                    icon: Icons.campaign_outlined,
+                    color: AppColors.noticeEvent,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            TeacherNoticesScreen(courseIds: courseIds),
+                      ),
                     ),
                   ),
                 ),
-                Expanded(
-                  child: upcoming.isEmpty
-                      ? const EmptyState(
-                          icon: Icons.event_note_outlined,
-                          message: 'No upcoming events scheduled.',
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          itemCount: upcoming.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: AppSpacing.sm),
-                          itemBuilder: (context, index) {
-                            final event = upcoming[index];
-                            final course = coursesById[event.courseId];
-                            final courseLabel = course != null
-                                ? '${course.code} • ${course.name}'
-                                : 'Course';
-
-                            return EventTile(
-                              type: event.type,
-                              title: event.title,
-                              courseName: courseLabel,
-                              dateTime: event.dateTime,
-                              note: event.note,
-                              trailing: PopupMenuButton<String>(
-                                onSelected: (action) {
-                                  if (action == 'edit') {
-                                    EventFormDialog.show(
-                                      context,
-                                      courses: courses,
-                                      createdBy: user.uid,
-                                      existing: event,
-                                    );
-                                  } else if (action == 'delete') {
-                                    _deleteEvent(event);
-                                  }
-                                },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(
-                                    value: 'edit',
-                                    child: Text('Edit'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text('Delete'),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                ),
               ],
+            ),
+            const SectionHeader(title: "Today's Classes"),
+            _buildClasses(user.uid, coursesById, todayOnly: true),
+            const SectionHeader(title: 'Upcoming Classes'),
+            _buildClasses(user.uid, coursesById, todayOnly: false),
+            const SectionHeader(title: 'Upcoming Exams'),
+            _buildUpcomingExams(courseIds, coursesById),
+            const SectionHeader(title: 'Active Assignments'),
+            _buildActiveAssignments(courseIds, coursesById),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildClasses(
+    String teacherUid,
+    Map<String, CourseModel> coursesById, {
+    required bool todayOnly,
+  }) {
+    return StreamBuilder<List<RoutineModel>>(
+      stream: _routineService.watchPublishedRoutines(),
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const LoadingView();
+        }
+        final now = DateTime.now();
+        final todayStart = DateTime(now.year, now.month, now.day);
+        final tomorrowStart = todayStart.add(const Duration(days: 1));
+
+        final mine = (snap.data ?? const <RoutineModel>[]).where(
+          (r) => r.teacherId == teacherUid || coursesById.containsKey(r.courseId),
+        );
+
+        final occurrences = <(RoutineModel, DateTime)>[];
+        for (final r in mine) {
+          final next = r.nextOccurrence(todayStart);
+          if (next == null) continue;
+          final isToday = !next.isBefore(todayStart) && next.isBefore(tomorrowStart);
+          if (todayOnly && isToday) {
+            occurrences.add((r, next));
+          } else if (!todayOnly && !isToday) {
+            occurrences.add((r, next));
+          }
+        }
+        occurrences.sort((a, b) => a.$2.compareTo(b.$2));
+        final items = occurrences.take(5).toList();
+
+        if (items.isEmpty) {
+          return AppCard(
+            child: Text(
+              todayOnly
+                  ? 'No published classes scheduled for today.'
+                  : 'No other upcoming classes scheduled.',
+            ),
+          );
+        }
+
+        return Column(
+          children: items.map((entry) {
+            final r = entry.$1;
+            final dt = entry.$2;
+            final course = coursesById[r.courseId];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: EventTile(
+                type: EventTypes.classSession,
+                title: course != null ? '${course.code} — ${course.name}' : 'Class',
+                courseName: 'Room ${r.room} • ${r.startTime}-${r.endTime}',
+                dateTime: dt,
+              ),
             );
-          },
+          }).toList(),
+        );
+      },
+    );
+  }
+
+  Widget _buildUpcomingExams(
+    Set<String> courseIds,
+    Map<String, CourseModel> coursesById,
+  ) {
+    if (courseIds.isEmpty) {
+      return const AppCard(child: Text('No courses assigned yet.'));
+    }
+    return StreamBuilder<List<ExamModel>>(
+      stream: _examService.watchPublishedExams(),
+      builder: (context, snap) {
+        final now = DateTime.now();
+        final startOfToday = DateTime(now.year, now.month, now.day);
+        final exams = (snap.data ?? const <ExamModel>[])
+            .where(
+              (e) =>
+                  courseIds.contains(e.courseId) &&
+                  !e.startDateTime.isBefore(startOfToday),
+            )
+            .take(5)
+            .toList();
+
+        if (exams.isEmpty) {
+          return const AppCard(child: Text('No upcoming exams.'));
+        }
+
+        return Column(
+          children: exams.map((e) {
+            final course = coursesById[e.courseId];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: EventTile(
+                type: EventTypes.exam,
+                title:
+                    '${course?.code ?? 'Course'} ${ExamTypes.label(e.examType)}',
+                courseName: 'Room ${e.room} • ${e.startTime}-${e.endTime}',
+                dateTime: e.startDateTime,
+              ),
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+
+  Widget _buildActiveAssignments(
+    Set<String> courseIds,
+    Map<String, CourseModel> coursesById,
+  ) {
+    if (courseIds.isEmpty) {
+      return const AppCard(child: Text('No active assignments.'));
+    }
+    return StreamBuilder<List<AssignmentModel>>(
+      stream: _assignmentService.watchAssignmentsForCourses(courseIds.toList()),
+      builder: (context, snap) {
+        final active = (snap.data ?? const <AssignmentModel>[])
+            .where((a) => !a.isPastDeadline)
+            .take(5)
+            .toList();
+
+        if (active.isEmpty) {
+          return const AppCard(child: Text('No active assignments.'));
+        }
+
+        return Column(
+          children: active.map((a) {
+            final course = coursesById[a.courseId];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: EventTile(
+                type: EventTypes.assignment,
+                title: a.title,
+                courseName: course?.code ?? 'Course',
+                dateTime: a.deadline,
+              ),
+            );
+          }).toList(),
         );
       },
     );

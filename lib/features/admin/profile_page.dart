@@ -2,156 +2,115 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
-import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
-import '../../services/config_service.dart';
+import '../auth/change_password_screen.dart';
 
-class AdminProfilePage extends StatefulWidget {
+class AdminProfilePage extends StatelessWidget {
   const AdminProfilePage({super.key});
 
   @override
-  State<AdminProfilePage> createState() => _AdminProfilePageState();
-}
-
-class _AdminProfilePageState extends State<AdminProfilePage> {
-  final _formKey = GlobalKey<FormState>();
-  final _configService = ConfigService();
-  final _portalUrlController = TextEditingController();
-
-  bool _initialized = false;
-  bool _isSavingUrl = false;
-  bool _isSigningOut = false;
-
-  @override
-  void dispose() {
-    _portalUrlController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _savePortalUrl() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _isSavingUrl = true);
-    try {
-      await _configService.updateResultPortalUrl(_portalUrlController.text);
-      if (mounted) {
-        AppUtils.showSuccessSnackBar(context, 'Result portal URL saved.');
-      }
-    } catch (_) {
-      if (mounted) {
-        AppUtils.showErrorSnackBar(
-          context,
-          'Could not save result portal URL.',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isSavingUrl = false);
-    }
-  }
-
-  Future<void> _signOut() async {
-    setState(() => _isSigningOut = true);
-    try {
-      await context.read<AuthService>().signOut();
-    } on AuthException catch (e) {
-      if (mounted) AppUtils.showErrorSnackBar(context, e.message);
-    } catch (_) {
-      if (mounted) AppUtils.showErrorSnackBar(context, 'Failed to sign out.');
-    } finally {
-      if (mounted) setState(() => _isSigningOut = false);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final user = context.watch<UserModel>();
     final theme = Theme.of(context);
+    final user = context.watch<UserModel>();
 
     return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.xl),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 540),
+        constraints: const BoxConstraints(maxWidth: 560),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text('Admin Profile', style: theme.textTheme.headlineSmall),
+            const SizedBox(height: AppSpacing.lg),
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(user.name, style: theme.textTheme.titleLarge),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    user.email,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 28,
+                        backgroundColor: theme.colorScheme.primaryContainer,
+                        child: Icon(
+                          Icons.admin_panel_settings_outlined,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(user.name, style: theme.textTheme.titleMedium),
+                            Text(
+                              user.email,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const StatusBadge(status: 'active', label: 'Admin'),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  Chip(label: Text('Role: ${user.role}')),
                   const SizedBox(height: AppSpacing.lg),
-                  PrimaryButton(
-                    label: 'Log out',
-                    icon: Icons.logout,
-                    isLoading: _isSigningOut,
-                    expand: false,
-                    onPressed: _signOut,
-                  ),
+                  _infoRow('Department', user.department.isEmpty ? '-' : user.department),
+                  const SizedBox(height: AppSpacing.sm),
+                  _infoRow('Phone', user.phone.isEmpty ? '-' : user.phone),
                 ],
               ),
             ),
-            const SectionHeader(title: 'App Settings'),
-            StreamBuilder<String>(
-              stream: _configService.watchResultPortalUrl(),
-              builder: (context, snapshot) {
-                if (!_initialized && snapshot.hasData) {
-                  _portalUrlController.text = snapshot.data!;
-                  _initialized = true;
-                }
-
-                return AppCard(
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Student Result Portal URL',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          'Shown in the Student Profile "View result" button.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        TextFormField(
-                          controller: _portalUrlController,
-                          decoration: const InputDecoration(
-                            labelText: 'Result Portal URL',
-                            hintText: 'https://results.university.edu',
-                          ),
-                          validator: AppUtils.validateOptionalUrl,
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        PrimaryButton(
-                          label: 'Save URL',
-                          icon: Icons.save_outlined,
-                          isLoading: _isSavingUrl,
-                          expand: false,
-                          onPressed: _savePortalUrl,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+            const SizedBox(height: AppSpacing.lg),
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ChangePasswordScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.lock_outline),
+                  label: const Text('Change Password'),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: () async {
+                    final ok = await ConfirmDialog.show(
+                      context,
+                      title: 'Sign Out',
+                      message: 'Sign out of the Admin Portal?',
+                      confirmLabel: 'Sign Out',
+                    );
+                    if (ok && context.mounted) {
+                      await context.read<AuthService>().signOut();
+                    }
+                  },
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Sign Out'),
+                ),
+              ],
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _infoRow(String label, String value) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 110,
+          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+        Expanded(child: Text(value)),
+      ],
     );
   }
 }

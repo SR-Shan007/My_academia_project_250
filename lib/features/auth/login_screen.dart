@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,28 +6,77 @@ import '../../core/constants.dart';
 import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../services/auth_service.dart';
+import 'forgot_password_screen.dart';
 import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.noticeMessage,
+    this.initialRole = AppRoles.student,
+  });
+
+  final String? noticeMessage;
+  final String initialRole;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
+  GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
+  late String _selectedSide;
   bool _isLoading = false;
   bool _obscurePassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedSide = widget.initialRole == AppRoles.teacher
+        ? AppRoles.teacher
+        : AppRoles.student;
+  }
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  bool get _isStudent => _selectedSide == AppRoles.student;
+
+  void _onSideChanged(String nextSide) {
+    if (nextSide == _selectedSide) return;
+    setState(() {
+      _selectedSide = nextSide;
+      // Rebuild Form state to clear validation errors while preserving typed text.
+      _formKey = GlobalKey<FormState>();
+    });
+  }
+
+  Future<void> _openSignup() async {
+    final returnedRole = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => SignupScreen(initialRole: _selectedSide),
+      ),
+    );
+    if (returnedRole != null && returnedRole != _selectedSide && mounted) {
+      _onSideChanged(returnedRole);
+    }
+  }
+
+  void _openForgotPassword() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ForgotPasswordScreen(
+          initialRole: kIsWeb ? null : _selectedSide,
+        ),
+      ),
+    );
   }
 
   Future<void> _submit() async {
@@ -56,6 +106,17 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isMobile = !kIsWeb;
+
+    final subtitle = isMobile
+        ? (_isStudent
+            ? 'Sign in with your SUST student email'
+            : 'Sign in with your SUST IICT teacher email')
+        : 'Admin Portal — Sign in';
+
+    final emailLabel = isMobile
+        ? (_isStudent ? 'Student Email' : 'Teacher Email')
+        : 'Admin Email';
 
     return Scaffold(
       body: SafeArea(
@@ -72,8 +133,33 @@ class _LoginScreenState extends State<LoginScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (isMobile) ...[
+                        SegmentedButton<String>(
+                          segments: const [
+                            ButtonSegment<String>(
+                              value: AppRoles.student,
+                              label: Text('Student'),
+                              icon: Icon(Icons.school_outlined),
+                            ),
+                            ButtonSegment<String>(
+                              value: AppRoles.teacher,
+                              label: Text('Teacher'),
+                              icon: Icon(Icons.person_outline),
+                            ),
+                          ],
+                          selected: {_selectedSide},
+                          onSelectionChanged: _isLoading
+                              ? null
+                              : (selection) => _onSideChanged(selection.first),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                      ],
                       Icon(
-                        Icons.school_outlined,
+                        isMobile
+                            ? (_isStudent
+                                ? Icons.school_outlined
+                                : Icons.co_present_outlined)
+                            : Icons.admin_panel_settings_outlined,
                         size: 44,
                         color: colorScheme.primary,
                       ),
@@ -85,30 +171,50 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Sign in with your university account',
+                        subtitle,
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      if (widget.noticeMessage != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Container(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          decoration: BoxDecoration(
+                            color: colorScheme.errorContainer,
+                            borderRadius: BorderRadius.circular(AppRadii.card),
+                          ),
+                          child: Text(
+                            widget.noticeMessage!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onErrorContainer,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.xl),
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.email],
-                        decoration: const InputDecoration(
-                          labelText: 'Email',
-                          prefixIcon: Icon(Icons.email_outlined),
+                        decoration: InputDecoration(
+                          labelText: emailLabel,
+                          hintText: isMobile
+                              ? SustEmailParser.hintForSide(_selectedSide)
+                              : null,
+                          prefixIcon: const Icon(Icons.email_outlined),
                         ),
-                        validator: AppUtils.validateEmail,
+                        validator: isMobile
+                            ? (v) =>
+                                SustEmailParser.validateForSide(v, _selectedSide)
+                            : AppUtils.validateEmail,
                       ),
                       const SizedBox(height: AppSpacing.md),
                       TextFormField(
                         controller: _passwordController,
                         obscureText: _obscurePassword,
                         textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.password],
                         onFieldSubmitted: (_) => _isLoading ? null : _submit(),
                         decoration: InputDecoration(
                           labelText: 'Password',
@@ -132,25 +238,30 @@ class _LoginScreenState extends State<LoginScreen> {
                         validator: (v) =>
                             AppUtils.validateRequired(v, label: 'Password'),
                       ),
-                      const SizedBox(height: AppSpacing.xl),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _isLoading ? null : _openForgotPassword,
+                          child: const Text('Forgot password?'),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
                       PrimaryButton(
-                        label: 'Sign in',
+                        label: isMobile
+                            ? (_isStudent
+                                ? 'Sign in as Student'
+                                : 'Sign in as Teacher')
+                            : 'Sign in',
                         isLoading: _isLoading,
                         onPressed: _submit,
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      TextButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const SignupScreen(),
-                                  ),
-                                );
-                              },
-                        child: const Text("Don't have an account? Sign up"),
-                      ),
+                      if (isMobile) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        TextButton(
+                          onPressed: _isLoading ? null : _openSignup,
+                          child: const Text('Create account'),
+                        ),
+                      ],
                     ],
                   ),
                 ),

@@ -1,259 +1,232 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../models/course_model.dart';
+import '../../models/enrollment_model.dart';
+import '../../models/user_model.dart';
 import '../../services/course_service.dart';
+import '../../services/enrollment_service.dart';
+import '../../services/user_service.dart';
+import 'assignments_screen.dart';
+import 'attendance_sheet_screen.dart';
+import 'materials_screen.dart';
+import 'results_entry_screen.dart';
 
 class CourseManageScreen extends StatefulWidget {
   const CourseManageScreen({
     super.key,
     required this.course,
+    this.semesterName = '',
   });
 
   final CourseModel course;
+  final String semesterName;
 
   @override
   State<CourseManageScreen> createState() => _CourseManageScreenState();
 }
 
 class _CourseManageScreenState extends State<CourseManageScreen> {
-  final _formKey = GlobalKey<FormState>();
   final _courseService = CourseService();
-  late final TextEditingController _classroomController;
-  late final TextEditingController _resultUrlController;
-  late List<CourseMaterial> _materials;
-  bool _isSaving = false;
+  final _enrollmentService = EnrollmentService();
+  late final TextEditingController _classroomCtrl;
+  bool _isSavingCode = false;
 
   @override
   void initState() {
     super.initState();
-    _classroomController =
-        TextEditingController(text: widget.course.classroomCode);
-    _resultUrlController = TextEditingController(text: widget.course.resultUrl);
-    _materials = List<CourseMaterial>.from(widget.course.materials);
+    _classroomCtrl = TextEditingController(text: widget.course.classroomCode);
   }
 
   @override
   void dispose() {
-    _classroomController.dispose();
-    _resultUrlController.dispose();
+    _classroomCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _saveChanges() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _isSaving = true);
+  Future<void> _saveClassroomCode(UserModel teacher) async {
+    setState(() => _isSavingCode = true);
     try {
-      await _courseService.updateTeacherCourseDetails(
-        courseId: widget.course.id,
-        classroomCode: _classroomController.text,
-        resultUrl: _resultUrlController.text,
-        materials: _materials,
+      final updated = CourseModel(
+        id: widget.course.id,
+        code: widget.course.code,
+        name: widget.course.name,
+        credit: widget.course.credit,
+        semesterId: widget.course.semesterId,
+        teacherId: widget.course.teacherId,
+        classroomCode: _classroomCtrl.text.trim(),
+        department: widget.course.department,
+        offered: widget.course.offered,
+        createdBy: widget.course.createdBy,
       );
+      await _courseService.updateCourse(updated, actorId: teacher.uid);
       if (mounted) {
-        AppUtils.showSuccessSnackBar(context, 'Course details saved.');
+        AppUtils.showSuccessSnackBar(context, 'Classroom code saved.');
       }
     } catch (_) {
       if (mounted) {
-        AppUtils.showErrorSnackBar(context, 'Failed to save course changes.');
+        AppUtils.showErrorSnackBar(context, 'Failed to update classroom code.');
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
-  }
-
-  Future<void> _showMaterialDialog({int? editIndex}) async {
-    final existing = editIndex != null ? _materials[editIndex] : null;
-    final titleCtrl = TextEditingController(text: existing?.title ?? '');
-    final urlCtrl = TextEditingController(text: existing?.url ?? '');
-    final dialogFormKey = GlobalKey<FormState>();
-    var selectedType = existing?.type ?? MaterialTypes.book;
-
-    final result = await showDialog<CourseMaterial>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(existing == null ? 'Add Material' : 'Edit Material'),
-          content: SizedBox(
-            width: 380,
-            child: Form(
-              key: dialogFormKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    controller: titleCtrl,
-                    decoration: const InputDecoration(labelText: 'Title'),
-                    validator: (v) =>
-                        AppUtils.validateRequired(v, label: 'Title'),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedType,
-                    decoration: const InputDecoration(labelText: 'Type'),
-                    items: MaterialTypes.all
-                        .map(
-                          (t) => DropdownMenuItem<String>(
-                            value: t,
-                            child: Text(MaterialTypes.label(t)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setDialogState(() => selectedType = value);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  TextFormField(
-                    controller: urlCtrl,
-                    decoration: const InputDecoration(labelText: 'Link URL'),
-                    validator: (v) => AppUtils.validateUrl(v, label: 'Link URL'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!dialogFormKey.currentState!.validate()) return;
-                Navigator.of(dialogContext).pop(
-                  CourseMaterial(
-                    title: titleCtrl.text.trim(),
-                    type: selectedType,
-                    url: urlCtrl.text.trim(),
-                  ),
-                );
-              },
-              child: Text(existing == null ? 'Add' : 'Update'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    titleCtrl.dispose();
-    urlCtrl.dispose();
-
-    if (result != null) {
-      setState(() {
-        if (editIndex != null) {
-          _materials[editIndex] = result;
-        } else {
-          _materials.add(result);
-        }
-      });
+      if (mounted) setState(() => _isSavingCode = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final teacher = context.watch<UserModel>();
+    final userService = context.read<UserService>();
     final theme = Theme.of(context);
 
     return AppUtils.wrapMobilePreview(
       Scaffold(
         appBar: AppBar(title: Text(widget.course.code)),
         body: SafeArea(
-          child: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: [
-                Text(widget.course.name, style: theme.textTheme.titleLarge),
-                const SizedBox(height: AppSpacing.lg),
-                TextFormField(
-                  controller: _classroomController,
-                  decoration: const InputDecoration(
-                    labelText: 'Google Classroom code',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _resultUrlController,
-                  decoration: const InputDecoration(
-                    labelText: 'Result URL (optional)',
-                  ),
-                  validator: AppUtils.validateOptionalUrl,
-                ),
-                SectionHeader(
-                  title: 'Materials (${_materials.length})',
-                  trailing: TextButton.icon(
-                    onPressed: () => _showMaterialDialog(),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add'),
-                  ),
-                ),
-                if (_materials.isEmpty)
-                  const EmptyState(
-                    icon: Icons.folder_open_outlined,
-                    message: 'No materials yet. Tap Add to attach links.',
-                  )
-                else
-                  ..._materials.asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final material = entry.value;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: AppCard(
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        child: Row(
+          child: StreamBuilder<List<EnrollmentModel>>(
+            stream: _enrollmentService
+                .watchEnrollmentsForCourse(widget.course.id),
+            builder: (context, enrollSnap) {
+              final enrolledIds = (enrollSnap.data ?? const <EnrollmentModel>[])
+                  .map((e) => e.studentId)
+                  .toSet();
+
+              return StreamBuilder<List<UserModel>>(
+                stream: userService.watchUsersByRole(AppRoles.student),
+                builder: (context, studentsSnap) {
+                  final students = (studentsSnap.data ?? const <UserModel>[])
+                      .where((u) => enrolledIds.contains(u.uid))
+                      .toList();
+
+                  return ListView(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    children: [
+                      AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    material.title,
-                                    style: theme.textTheme.titleMedium,
-                                  ),
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Text(
-                                    '${MaterialTypes.label(material.type)} • ${material.url}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
+                            Text(
+                              widget.course.name,
+                              style: theme.textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              '${widget.course.code} • ${widget.course.formattedCredit} credits'
+                              '${widget.semesterName.isNotEmpty ? ' • ${widget.semesterName}' : ''}',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
-                            IconButton(
-                              tooltip: 'Edit',
-                              icon: const Icon(Icons.edit_outlined, size: 20),
-                              onPressed: () =>
-                                  _showMaterialDialog(editIndex: index),
-                            ),
-                            IconButton(
-                              tooltip: 'Remove',
-                              icon: const Icon(Icons.delete_outline, size: 20),
-                              onPressed: () {
-                                setState(() => _materials.removeAt(index));
-                              },
+                            const SizedBox(height: AppSpacing.md),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _classroomCtrl,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Google Classroom code',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                PrimaryButton(
+                                  label: 'Save',
+                                  isLoading: _isSavingCode,
+                                  expand: false,
+                                  onPressed: () => _saveClassroomCode(teacher),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
-                    );
-                  }),
-                const SizedBox(height: AppSpacing.xl),
-                PrimaryButton(
-                  label: 'Save changes',
-                  icon: Icons.save_outlined,
-                  isLoading: _isSaving,
-                  onPressed: _saveChanges,
-                ),
-              ],
-            ),
+                      const SectionHeader(title: 'Course Tools'),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => TeacherMaterialsScreen(
+                                  course: widget.course,
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(Icons.folder_outlined),
+                            label: const Text('Materials'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => TeacherAssignmentsScreen(
+                                  course: widget.course,
+                                  students: students,
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(Icons.assignment_outlined),
+                            label: const Text('Assignments'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => TeacherResultsEntryScreen(
+                                  course: widget.course,
+                                  students: students,
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(Icons.grade_outlined),
+                            label: const Text('Results Entry'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => AttendanceSheetScreen(
+                                  course: widget.course,
+                                  students: students,
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(Icons.table_chart_outlined),
+                            label: const Text('Attendance Report'),
+                          ),
+                        ],
+                      ),
+                      SectionHeader(
+                        title: 'Enrolled Students (${students.length})',
+                      ),
+                      if (students.isEmpty)
+                        const EmptyState(
+                          icon: Icons.people_outline,
+                          message: 'No students enrolled in this course yet.',
+                        )
+                      else
+                        AppCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: students
+                                .map(
+                                  (s) => ListTile(
+                                    title: Text(s.name),
+                                    subtitle: Text(
+                                      s.studentId != null
+                                          ? '${s.studentId} • ${s.email}'
+                                          : s.email,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              );
+            },
           ),
         ),
       ),

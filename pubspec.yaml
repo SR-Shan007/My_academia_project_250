@@ -1,5 +1,5 @@
 name: university_cms
-description: Minimal university class management system with Flutter and Firebase.
+description: University Class Management System with Flutter and Firebase.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -17,6 +17,7 @@ dependencies:
   intl: ^0.19.0
   pdf: ^3.11.1
   printing: ^5.13.4
+  fl_chart: ^0.70.2
 
 dev_dependencies:
   flutter_test:

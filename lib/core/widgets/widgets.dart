@@ -1,8 +1,13 @@
 export 'app_card.dart';
+export 'category_chip.dart';
 export 'confirm_dialog.dart';
 export 'empty_state.dart';
 export 'error_state.dart';
 export 'event_tile.dart';
 export 'loading_view.dart';
+export 'notifications_screen.dart';
 export 'primary_button.dart';
+export 'search_field.dart';
 export 'section_header.dart';
+export 'stat_card.dart';
+export 'status_badge.dart';

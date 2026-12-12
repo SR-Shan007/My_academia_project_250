@@ -2,23 +2,28 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../core/constants.dart';
 import '../models/course_model.dart';
-import '../models/enrollment_model.dart';
+import 'activity_service.dart';
+import 'notification_service.dart';
 
 class CourseService {
-  CourseService({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+  CourseService({
+    FirebaseFirestore? firestore,
+    NotificationService? notificationService,
+    ActivityService? activityService,
+  })  : _firestore = firestore ?? FirebaseFirestore.instance,
+        _notificationService = notificationService ?? NotificationService(),
+        _activityService = activityService ?? ActivityService();
 
   final FirebaseFirestore _firestore;
+  final NotificationService _notificationService;
+  final ActivityService _activityService;
 
   CollectionReference<Map<String, dynamic>> get _courses =>
       _firestore.collection(AppCollections.courses);
 
-  CollectionReference<Map<String, dynamic>> get _enrollments =>
-      _firestore.collection(AppCollections.enrollments);
-
   Stream<List<CourseModel>> watchAllCourses() {
     return _courses.orderBy('code').snapshots().map(
-          (snapshot) => snapshot.docs
+          (snap) => snap.docs
               .map((doc) => CourseModel.fromMap(doc.id, doc.data()))
               .toList(),
         );
@@ -28,8 +33,8 @@ class CourseService {
     return _courses
         .where('teacherId', isEqualTo: teacherId)
         .snapshots()
-        .map((snapshot) {
-      final list = snapshot.docs
+        .map((snap) {
+      final list = snap.docs
           .map((doc) => CourseModel.fromMap(doc.id, doc.data()))
           .toList();
       list.sort((a, b) => a.code.compareTo(b.code));
@@ -38,87 +43,63 @@ class CourseService {
   }
 
   Stream<CourseModel?> watchCourse(String courseId) {
-    return _courses.doc(courseId).snapshots().map((snapshot) {
-      final data = snapshot.data();
-      if (!snapshot.exists || data == null) return null;
-      return CourseModel.fromMap(snapshot.id, data);
+    return _courses.doc(courseId).snapshots().map((snap) {
+      final data = snap.data();
+      if (!snap.exists || data == null) return null;
+      return CourseModel.fromMap(snap.id, data);
     });
   }
 
-  Future<Map<String, CourseModel>> getCoursesMap() async {
-    final snapshot = await _courses.get();
-    return {
-      for (final doc in snapshot.docs)
-        doc.id: CourseModel.fromMap(doc.id, doc.data()),
-    };
-  }
-
-  Future<void> createCourse(CourseModel course) async {
-    await _courses.add(course.toMap());
-  }
-
-  Future<void> updateCourse(CourseModel course) async {
-    await _courses.doc(course.id).update(course.toMap());
-  }
-
-  Future<void> deleteCourse(String courseId) async {
-    await _courses.doc(courseId).delete();
-  }
-
-  /// Updates only the fields a teacher is allowed to edit per Firestore rules.
-  Future<void> updateTeacherCourseDetails({
-    required String courseId,
-    required String classroomCode,
-    required String resultUrl,
-    required List<CourseMaterial> materials,
-  }) async {
-    await _courses.doc(courseId).update({
-      'classroomCode': classroomCode.trim(),
-      'resultUrl': resultUrl.trim(),
-      'materials': materials.map((m) => m.toMap()).toList(),
-    });
-  }
-
-  Stream<List<EnrollmentModel>> watchEnrollmentsForCourse(String courseId) {
-    return _enrollments
-        .where('courseId', isEqualTo: courseId)
-        .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
-              .map((doc) => EnrollmentModel.fromMap(doc.id, doc.data()))
-              .toList(),
-        );
-  }
-
-  Stream<List<EnrollmentModel>> watchEnrollmentsForStudent(String studentId) {
-    return _enrollments
-        .where('studentId', isEqualTo: studentId)
-        .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
-              .map((doc) => EnrollmentModel.fromMap(doc.id, doc.data()))
-              .toList(),
-        );
-  }
-
-  Future<void> enrollStudent({
-    required String courseId,
-    required String studentId,
-  }) async {
-    final id = EnrollmentModel.docId(courseId, studentId);
-    final enrollment = EnrollmentModel(
-      id: id,
-      studentId: studentId,
-      courseId: courseId,
+  Future<void> createCourse(CourseModel course, {required String actorId}) async {
+    final ref = await _courses.add(course.toMap());
+    await _activityService.log(
+      message: 'Created course ${course.code} — ${course.name}',
+      actorId: actorId,
+      type: 'course',
     );
-    await _enrollments.doc(id).set(enrollment.toMap());
+    if (course.teacherId.isNotEmpty && course.teacherId != actorId) {
+      await _notificationService.send(
+        title: 'Course Assigned',
+        body: 'You have been assigned to ${course.code} — ${course.name}.',
+        type: 'course',
+        audienceRole: AppRoles.teacher,
+        courseId: ref.id,
+        userId: course.teacherId,
+      );
+    }
   }
 
-  Future<void> unenrollStudent({
-    required String courseId,
-    required String studentId,
+  Future<void> updateCourse(
+    CourseModel course, {
+    required String actorId,
+    String? previousTeacherId,
   }) async {
-    final id = EnrollmentModel.docId(courseId, studentId);
-    await _enrollments.doc(id).delete();
+    await _courses.doc(course.id).update(course.toMap());
+    if (previousTeacherId != null &&
+        previousTeacherId != course.teacherId &&
+        course.teacherId.isNotEmpty) {
+      await _notificationService.send(
+        title: 'Course Assigned',
+        body: 'You have been assigned to ${course.code} — ${course.name}.',
+        type: 'course',
+        audienceRole: AppRoles.teacher,
+        courseId: course.id,
+        userId: course.teacherId,
+      );
+    }
+    await _activityService.log(
+      message: 'Updated course ${course.code}',
+      actorId: actorId,
+      type: 'course',
+    );
+  }
+
+  Future<void> deleteCourse(String courseId, String courseCode, String actorId) async {
+    await _courses.doc(courseId).delete();
+    await _activityService.log(
+      message: 'Deleted course $courseCode',
+      actorId: actorId,
+      type: 'course',
+    );
   }
 }

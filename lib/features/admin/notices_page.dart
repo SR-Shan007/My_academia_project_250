@@ -6,9 +6,11 @@ import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../models/course_model.dart';
 import '../../models/notice_model.dart';
+import '../../models/semester_model.dart';
 import '../../models/user_model.dart';
 import '../../services/course_service.dart';
 import '../../services/notice_service.dart';
+import '../../services/semester_service.dart';
 
 class AdminNoticesPage extends StatefulWidget {
   const AdminNoticesPage({super.key});
@@ -19,248 +21,350 @@ class AdminNoticesPage extends StatefulWidget {
 
 class _AdminNoticesPageState extends State<AdminNoticesPage> {
   final _noticeService = NoticeService();
+  final _semesterService = SemesterService();
   final _courseService = CourseService();
-  int _retrySeed = 0;
+  String? _categoryFilter;
 
-  Future<void> _showCreateDialog(
-    List<CourseModel> courses,
-    String adminUid,
-  ) async {
-    final formKey = GlobalKey<FormState>();
-    final titleCtrl = TextEditingController();
-    final bodyCtrl = TextEditingController();
-    var selectedCourseId = '';
-    var isSaving = false;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final admin = context.watch<UserModel>();
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('New Notice'),
-          content: SizedBox(
-            width: 440,
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: StreamBuilder<List<SemesterModel>>(
+        stream: _semesterService.watchAllSemesters(),
+        builder: (context, semSnap) {
+          final semesters = semSnap.data ?? const <SemesterModel>[];
+          return StreamBuilder<List<CourseModel>>(
+            stream: _courseService.watchAllCourses(),
+            builder: (context, courseSnap) {
+              final courses = courseSnap.data ?? const <CourseModel>[];
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextFormField(
-                    controller: titleCtrl,
-                    decoration: const InputDecoration(labelText: 'Title'),
-                    validator: (v) =>
-                        AppUtils.validateRequired(v, label: 'Title'),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Notices', style: theme.textTheme.headlineSmall),
+                      FilledButton.icon(
+                        onPressed: () => _openNoticeDialog(
+                          context,
+                          semesters: semesters,
+                          courses: courses,
+                          actorId: admin.uid,
+                        ),
+                        icon: const Icon(Icons.campaign_outlined),
+                        label: const Text('Publish Notice'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedCourseId,
-                    decoration: const InputDecoration(labelText: 'Audience'),
-                    items: [
-                      const DropdownMenuItem<String>(
-                        value: '',
-                        child: Text('General (Everyone)'),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      CategoryChip(
+                        label: 'All',
+                        selected: _categoryFilter == null,
+                        onTap: () => setState(() => _categoryFilter = null),
                       ),
-                      ...courses.map(
-                        (c) => DropdownMenuItem<String>(
-                          value: c.id,
-                          child: Text('${c.code} — ${c.name}'),
+                      ...NoticeCategories.all.map(
+                        (cat) => CategoryChip(
+                          label: NoticeCategories.label(cat),
+                          selected: _categoryFilter == cat,
+                          onTap: () => setState(() => _categoryFilter = cat),
                         ),
                       ),
                     ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setDialogState(() => selectedCourseId = value);
-                      }
-                    },
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  TextFormField(
-                    controller: bodyCtrl,
-                    maxLines: 4,
-                    decoration: const InputDecoration(labelText: 'Notice body'),
-                    validator: (v) =>
-                        AppUtils.validateRequired(v, label: 'Notice body'),
+                  Expanded(
+                    child: StreamBuilder<List<NoticeModel>>(
+                      stream: _noticeService.watchAllNotices(),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const LoadingView(
+                            message: 'Loading notices...',
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return const ErrorState(
+                            message: 'Could not load notices.',
+                          );
+                        }
+                        final all = snapshot.data ?? const <NoticeModel>[];
+                        final filtered = _categoryFilter == null
+                            ? all
+                            : all
+                                .where((n) => n.category == _categoryFilter)
+                                .toList();
+
+                        if (filtered.isEmpty) {
+                          return const EmptyState(
+                            icon: Icons.campaign_outlined,
+                            message: 'No notices published yet.',
+                          );
+                        }
+
+                        return ListView.separated(
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: AppSpacing.sm),
+                          itemBuilder: (context, i) {
+                            final n = filtered[i];
+                            return AppCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          n.title,
+                                          style: theme.textTheme.titleMedium,
+                                        ),
+                                      ),
+                                      StatusBadge(
+                                        status: 'active',
+                                        label:
+                                            NoticeCategories.label(n.category),
+                                      ),
+                                      const SizedBox(width: AppSpacing.xs),
+                                      StatusBadge(
+                                        status: 'published',
+                                        label:
+                                            NoticeAudiences.label(n.audience),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Edit notice',
+                                        icon: const Icon(
+                                          Icons.edit_outlined,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => _openNoticeDialog(
+                                          context,
+                                          existing: n,
+                                          semesters: semesters,
+                                          courses: courses,
+                                          actorId: admin.uid,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Delete notice',
+                                        icon: const Icon(
+                                          Icons.delete_outline,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => _noticeService
+                                            .deleteNotice(n.id),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(n.body),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(
+                                    AppUtils.formatDateTime(n.createdAt),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
                   ),
                 ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _openNoticeDialog(
+    BuildContext context, {
+    NoticeModel? existing,
+    required List<SemesterModel> semesters,
+    required List<CourseModel> courses,
+    required String actorId,
+  }) async {
+    final formKey = GlobalKey<FormState>();
+    final titleCtrl = TextEditingController(text: existing?.title ?? '');
+    final bodyCtrl = TextEditingController(text: existing?.body ?? '');
+    final batchCtrl = TextEditingController(text: existing?.batch ?? '');
+    final deptCtrl = TextEditingController(text: existing?.department ?? '');
+    var category = existing?.category ?? NoticeCategories.general;
+    var audience = existing?.audience ?? NoticeAudiences.allStudents;
+    String? semesterId = existing?.semesterId ??
+        (semesters.isNotEmpty ? semesters.first.id : null);
+    String? courseId =
+        existing?.courseId ?? (courses.isNotEmpty ? courses.first.id : null);
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: Text(existing == null ? 'Publish Notice' : 'Edit Notice'),
+          content: SizedBox(
+            width: 480,
+            child: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: titleCtrl,
+                      decoration: const InputDecoration(labelText: 'Title'),
+                      validator: (v) => AppUtils.validateRequired(v, label: 'Title'),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: bodyCtrl,
+                      maxLines: 4,
+                      decoration: const InputDecoration(labelText: 'Message'),
+                      validator: (v) => AppUtils.validateRequired(v, label: 'Message'),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    DropdownButtonFormField<String>(
+                      initialValue: category,
+                      decoration: const InputDecoration(labelText: 'Category'),
+                      items: NoticeCategories.all
+                          .map(
+                            (c) => DropdownMenuItem<String>(
+                              value: c,
+                              child: Text(NoticeCategories.label(c)),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) => setState(
+                        () => category = v ?? NoticeCategories.general,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    DropdownButtonFormField<String>(
+                      initialValue: audience,
+                      decoration: const InputDecoration(labelText: 'Audience'),
+                      items: NoticeAudiences.all
+                          .map(
+                            (a) => DropdownMenuItem<String>(
+                              value: a,
+                              child: Text(NoticeAudiences.label(a)),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) => setState(
+                        () => audience = v ?? NoticeAudiences.allStudents,
+                      ),
+                    ),
+                    if (audience == NoticeAudiences.batch) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      TextFormField(
+                        controller: batchCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Target Batch (e.g. 2023)',
+                        ),
+                        validator: (v) =>
+                            AppUtils.validateRequired(v, label: 'Batch'),
+                      ),
+                    ],
+                    if (audience == NoticeAudiences.semester) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      DropdownButtonFormField<String?>(
+                        initialValue: semesterId,
+                        decoration:
+                            const InputDecoration(labelText: 'Target Semester'),
+                        items: semesters
+                            .map(
+                              (s) => DropdownMenuItem<String?>(
+                                value: s.id,
+                                child: Text(s.name),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) => setState(() => semesterId = v),
+                      ),
+                    ],
+                    if (audience == NoticeAudiences.course) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      DropdownButtonFormField<String?>(
+                        initialValue: courseId,
+                        decoration:
+                            const InputDecoration(labelText: 'Target Course'),
+                        items: courses
+                            .map(
+                              (c) => DropdownMenuItem<String?>(
+                                value: c.id,
+                                child: Text('${c.code} — ${c.name}'),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) => setState(() => courseId = v),
+                      ),
+                    ],
+                    if (audience == NoticeAudiences.department) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      TextFormField(
+                        controller: deptCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Target Department',
+                        ),
+                        validator: (v) =>
+                            AppUtils.validateRequired(v, label: 'Department'),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
           actions: [
             TextButton(
-              onPressed:
-                  isSaving ? null : () => Navigator.of(dialogContext).pop(),
+              onPressed: () => Navigator.of(ctx).pop(),
               child: const Text('Cancel'),
             ),
-            PrimaryButton(
-              label: 'Publish',
-              isLoading: isSaving,
-              expand: false,
+            FilledButton(
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
-                setDialogState(() => isSaving = true);
-                try {
-                  final notice = NoticeModel(
-                    id: '',
-                    title: titleCtrl.text.trim(),
-                    body: bodyCtrl.text.trim(),
-                    createdAt: DateTime.now(),
-                    courseId: selectedCourseId.isEmpty ? null : selectedCourseId,
-                    createdBy: adminUid,
-                  );
-                  await _noticeService.createNotice(notice);
-                  if (dialogContext.mounted) {
-                    Navigator.of(dialogContext).pop();
-                  }
-                  if (mounted) {
-                    AppUtils.showSuccessSnackBar(
-                      this.context,
-                      'Notice published.',
-                    );
-                  }
-                } catch (_) {
-                  if (mounted) {
-                    AppUtils.showErrorSnackBar(
-                      this.context,
-                      'Failed to publish notice.',
-                    );
-                  }
-                } finally {
-                  if (dialogContext.mounted) {
-                    setDialogState(() => isSaving = false);
-                  }
+                final model = NoticeModel(
+                  id: existing?.id ?? '',
+                  title: titleCtrl.text.trim(),
+                  body: bodyCtrl.text.trim(),
+                  category: category,
+                  audience: audience,
+                  batch: audience == NoticeAudiences.batch
+                      ? batchCtrl.text.trim()
+                      : null,
+                  semesterId:
+                      audience == NoticeAudiences.semester ? semesterId : null,
+                  courseId:
+                      audience == NoticeAudiences.course ? courseId : null,
+                  department: audience == NoticeAudiences.department
+                      ? deptCtrl.text.trim()
+                      : null,
+                  createdBy: existing?.createdBy ?? actorId,
+                  createdAt: existing?.createdAt ?? DateTime.now(),
+                );
+                if (existing == null) {
+                  await _noticeService.createNotice(model);
+                } else {
+                  await _noticeService.updateNotice(model);
                 }
+                if (ctx.mounted) Navigator.of(ctx).pop();
               },
+              child: Text(existing == null ? 'Publish' : 'Save'),
             ),
           ],
         ),
       ),
-    );
-
-    titleCtrl.dispose();
-    bodyCtrl.dispose();
-  }
-
-  Future<void> _deleteNotice(NoticeModel notice) async {
-    final confirmed = await ConfirmDialog.show(
-      context,
-      title: 'Delete Notice',
-      message: 'Delete "${notice.title}"?',
-      confirmLabel: 'Delete',
-      isDestructive: true,
-    );
-    if (!confirmed) return;
-
-    try {
-      await _noticeService.deleteNotice(notice.id);
-      if (mounted) AppUtils.showSuccessSnackBar(context, 'Notice deleted.');
-    } catch (_) {
-      if (mounted) {
-        AppUtils.showErrorSnackBar(context, 'Could not delete notice.');
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final admin = context.watch<UserModel>();
-    final theme = Theme.of(context);
-
-    return StreamBuilder<List<CourseModel>>(
-      key: ValueKey(_retrySeed),
-      stream: _courseService.watchAllCourses(),
-      builder: (context, courseSnap) {
-        final courses = courseSnap.data ?? const <CourseModel>[];
-        final coursesById = {for (final c in courses) c.id: c};
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: PrimaryButton(
-                label: 'New Notice',
-                icon: Icons.add,
-                expand: false,
-                onPressed: () => _showCreateDialog(courses, admin.uid),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Expanded(
-              child: StreamBuilder<List<NoticeModel>>(
-                stream: _noticeService.watchAllNotices(),
-                builder: (context, noticeSnap) {
-                  if (noticeSnap.connectionState == ConnectionState.waiting) {
-                    return const LoadingView(message: 'Loading notices...');
-                  }
-                  if (noticeSnap.hasError) {
-                    return ErrorState(
-                      message: 'Could not load notices.',
-                      retry: () => setState(() => _retrySeed++),
-                    );
-                  }
-
-                  final notices = noticeSnap.data ?? const <NoticeModel>[];
-                  if (notices.isEmpty) {
-                    return const EmptyState(
-                      icon: Icons.campaign_outlined,
-                      message: 'No notices posted yet.',
-                    );
-                  }
-
-                  return ListView.separated(
-                    itemCount: notices.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: AppSpacing.sm),
-                    itemBuilder: (context, index) {
-                      final notice = notices[index];
-                      final course = notice.courseId != null
-                          ? coursesById[notice.courseId!]
-                          : null;
-                      final audience =
-                          course != null ? course.code : 'General';
-
-                      return AppCard(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    notice.title,
-                                    style: theme.textTheme.titleMedium,
-                                  ),
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Text(
-                                    '$audience • ${AppUtils.formatDate(notice.createdAt)}',
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  const SizedBox(height: AppSpacing.sm),
-                                  Text(
-                                    notice.body,
-                                    style: theme.textTheme.bodyMedium,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Delete notice',
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => _deleteNotice(notice),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

@@ -1,349 +1,498 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../models/course_model.dart';
 import '../../models/enrollment_model.dart';
+import '../../models/semester_model.dart';
 import '../../models/user_model.dart';
 import '../../services/course_service.dart';
+import '../../services/enrollment_service.dart';
+import '../../services/semester_service.dart';
+import '../../services/user_service.dart';
 
-class CourseFormDialog extends StatefulWidget {
-  const CourseFormDialog({
-    super.key,
-    required this.teachers,
-    this.existing,
-  });
+Future<void> showSemesterManagerDialog(BuildContext context) async {
+  final semesterService = SemesterService();
+  final admin = context.read<UserModel>();
 
-  final List<UserModel> teachers;
-  final CourseModel? existing;
-
-  static Future<void> show(
-    BuildContext context, {
-    required List<UserModel> teachers,
-    CourseModel? existing,
-  }) {
-    return showDialog<void>(
-      context: context,
-      builder: (_) => CourseFormDialog(
-        teachers: teachers,
-        existing: existing,
-      ),
-    );
-  }
-
-  @override
-  State<CourseFormDialog> createState() => _CourseFormDialogState();
-}
-
-class _CourseFormDialogState extends State<CourseFormDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _courseService = CourseService();
-
-  late final TextEditingController _nameController;
-  late final TextEditingController _codeController;
-  late final TextEditingController _creditController;
-  late final TextEditingController _classroomController;
-  late final TextEditingController _resultUrlController;
-  String? _teacherId;
-  bool _isSaving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final e = widget.existing;
-    _nameController = TextEditingController(text: e?.name ?? '');
-    _codeController = TextEditingController(text: e?.code ?? '');
-    _creditController =
-        TextEditingController(text: e != null ? e.formattedCredit : '3');
-    _classroomController = TextEditingController(text: e?.classroomCode ?? '');
-    _resultUrlController = TextEditingController(text: e?.resultUrl ?? '');
-
-    final teacherIds = widget.teachers.map((t) => t.uid).toSet();
-    if (e != null && teacherIds.contains(e.teacherId)) {
-      _teacherId = e.teacherId;
-    } else if (widget.teachers.isNotEmpty) {
-      _teacherId = widget.teachers.first.uid;
-    }
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _codeController.dispose();
-    _creditController.dispose();
-    _classroomController.dispose();
-    _resultUrlController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (_teacherId == null) {
-      AppUtils.showErrorSnackBar(
-        context,
-        'Assign a teacher first (promote a user to teacher in Users).',
-      );
-      return;
-    }
-
-    setState(() => _isSaving = true);
-    try {
-      final course = CourseModel(
-        id: widget.existing?.id ?? '',
-        name: _nameController.text.trim(),
-        code: _codeController.text.trim(),
-        credit: double.parse(_creditController.text.trim()),
-        teacherId: _teacherId!,
-        classroomCode: _classroomController.text.trim(),
-        resultUrl: _resultUrlController.text.trim(),
-        materials: widget.existing?.materials ?? const [],
-      );
-
-      if (widget.existing == null) {
-        await _courseService.createCourse(course);
-      } else {
-        await _courseService.updateCourse(course);
-      }
-
-      if (mounted) {
-        Navigator.of(context).pop();
-        AppUtils.showSuccessSnackBar(
-          context,
-          widget.existing == null ? 'Course created.' : 'Course updated.',
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        AppUtils.showErrorSnackBar(context, 'Failed to save course.');
-      }
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isEdit = widget.existing != null;
-
-    return AlertDialog(
-      title: Text(isEdit ? 'Edit Course' : 'New Course'),
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Manage Semesters'),
       content: SizedBox(
-        width: 440,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(labelText: 'Course name'),
-                  validator: (v) =>
-                      AppUtils.validateRequired(v, label: 'Course name'),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: TextFormField(
-                        controller: _codeController,
-                        decoration:
-                            const InputDecoration(labelText: 'Course code'),
-                        validator: (v) =>
-                            AppUtils.validateRequired(v, label: 'Course code'),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _creditController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(labelText: 'Credit'),
-                        validator: (v) {
-                          final parsed = double.tryParse((v ?? '').trim());
-                          if (parsed == null || parsed <= 0) {
-                            return 'Valid credit';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                DropdownButtonFormField<String>(
-                  initialValue: _teacherId,
-                  decoration: const InputDecoration(labelText: 'Teacher'),
-                  items: widget.teachers
-                      .map(
-                        (t) => DropdownMenuItem<String>(
-                          value: t.uid,
-                          child: Text('${t.name} (${t.email})'),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) => setState(() => _teacherId = value),
-                  validator: (v) => v == null ? 'Select a teacher' : null,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _classroomController,
-                  decoration: const InputDecoration(
-                    labelText: 'Google Classroom code (optional)',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _resultUrlController,
-                  decoration: const InputDecoration(
-                    labelText: 'Result URL (optional)',
-                  ),
-                  validator: AppUtils.validateOptionalUrl,
-                ),
-              ],
+        width: 520,
+        height: 400,
+        child: Column(
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                onPressed: () => _openCreateSemesterDialog(ctx, admin.uid),
+                icon: const Icon(Icons.add),
+                label: const Text('New Semester'),
+              ),
             ),
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        PrimaryButton(
-          label: isEdit ? 'Update' : 'Create',
-          isLoading: _isSaving,
-          expand: false,
-          onPressed: _save,
-        ),
-      ],
-    );
-  }
-}
-
-class ManageStudentsDialog extends StatefulWidget {
-  const ManageStudentsDialog({
-    super.key,
-    required this.course,
-    required this.students,
-  });
-
-  final CourseModel course;
-  final List<UserModel> students;
-
-  static Future<void> show(
-    BuildContext context, {
-    required CourseModel course,
-    required List<UserModel> students,
-  }) {
-    return showDialog<void>(
-      context: context,
-      builder: (_) => ManageStudentsDialog(
-        course: course,
-        students: students,
-      ),
-    );
-  }
-
-  @override
-  State<ManageStudentsDialog> createState() => _ManageStudentsDialogState();
-}
-
-class _ManageStudentsDialogState extends State<ManageStudentsDialog> {
-  final _courseService = CourseService();
-  final Set<String> _busyStudentIds = <String>{};
-
-  Future<void> _toggleEnrollment(UserModel student, bool enroll) async {
-    setState(() => _busyStudentIds.add(student.uid));
-    try {
-      if (enroll) {
-        await _courseService.enrollStudent(
-          courseId: widget.course.id,
-          studentId: student.uid,
-        );
-      } else {
-        await _courseService.unenrollStudent(
-          courseId: widget.course.id,
-          studentId: student.uid,
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        AppUtils.showErrorSnackBar(
-          context,
-          'Could not update enrollment for ${student.name}.',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busyStudentIds.remove(student.uid));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('Manage Students — ${widget.course.code}'),
-      content: SizedBox(
-        width: 440,
-        height: 380,
-        child: widget.students.isEmpty
-            ? const EmptyState(
-                icon: Icons.people_outline,
-                message: 'No student accounts exist yet.',
-              )
-            : StreamBuilder<List<EnrollmentModel>>(
-                stream:
-                    _courseService.watchEnrollmentsForCourse(widget.course.id),
+            const SizedBox(height: AppSpacing.md),
+            Expanded(
+              child: StreamBuilder<List<SemesterModel>>(
+                stream: semesterService.watchAllSemesters(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const LoadingView();
                   }
-                  if (snapshot.hasError) {
-                    return const ErrorState(
-                      message: 'Could not load enrollments.',
+                  final semesters = snapshot.data ?? const <SemesterModel>[];
+                  if (semesters.isEmpty) {
+                    return const EmptyState(
+                      icon: Icons.calendar_today_outlined,
+                      message: 'No semesters created yet.',
                     );
                   }
-
-                  final enrolledIds =
-                      (snapshot.data ?? const <EnrollmentModel>[])
-                          .map((e) => e.studentId)
-                          .toSet();
-
-                  return ListView.builder(
-                    itemCount: widget.students.length,
-                    itemBuilder: (context, index) {
-                      final student = widget.students[index];
-                      final isEnrolled = enrolledIds.contains(student.uid);
-                      final isBusy = _busyStudentIds.contains(student.uid);
-
-                      return CheckboxListTile(
-                        title: Text(student.name),
-                        subtitle: Text(
-                          student.studentId != null
-                              ? '${student.studentId} • ${student.email}'
-                              : student.email,
+                  return ListView.separated(
+                    itemCount: semesters.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, i) {
+                      final s = semesters[i];
+                      return ListTile(
+                        title: Row(
+                          children: [
+                            Text(s.name),
+                            if (s.isActive) ...[
+                              const SizedBox(width: 8),
+                              const StatusBadge(
+                                status: 'active',
+                                label: 'Active',
+                              ),
+                            ],
+                          ],
                         ),
-                        value: isEnrolled,
-                        onChanged: isBusy
-                            ? null
-                            : (value) =>
-                                _toggleEnrollment(student, value ?? false),
+                        subtitle: Text(
+                          '${AppUtils.formatShortDate(s.startDate)} – ${AppUtils.formatShortDate(s.endDate)}',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!s.isActive)
+                              TextButton(
+                                onPressed: () async {
+                                  await semesterService.setActiveSemester(
+                                    s.id,
+                                    admin.uid,
+                                  );
+                                },
+                                child: const Text('Set Active'),
+                              ),
+                            IconButton(
+                              tooltip: 'Delete semester',
+                              icon: const Icon(Icons.delete_outline, size: 20),
+                              onPressed: () async {
+                                final ok = await ConfirmDialog.show(
+                                  context,
+                                  title: 'Delete Semester',
+                                  message: 'Delete ${s.name}?',
+                                  confirmLabel: 'Delete',
+                                  isDestructive: true,
+                                );
+                                if (ok) {
+                                  await semesterService.deleteSemester(s.id);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
                       );
                     },
                   );
                 },
               ),
+            ),
+          ],
+        ),
       ),
       actions: [
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
+}
+
+Future<void> _openCreateSemesterDialog(
+  BuildContext context,
+  String adminUid,
+) async {
+  final formKey = GlobalKey<FormState>();
+  final nameCtrl = TextEditingController();
+  var startDate = DateTime.now();
+  var endDate = DateTime.now().add(const Duration(days: 120));
+
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: const Text('New Semester'),
+        content: SizedBox(
+          width: 400,
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Semester Name (e.g., Spring 2026)',
+                  ),
+                  validator: (v) => AppUtils.validateRequired(v, label: 'Name'),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Start Date'),
+                  subtitle: Text(AppUtils.formatShortDate(startDate)),
+                  trailing: const Icon(Icons.calendar_today),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: startDate,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2035),
+                    );
+                    if (picked != null) setState(() => startDate = picked);
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('End Date'),
+                  subtitle: Text(AppUtils.formatShortDate(endDate)),
+                  trailing: const Icon(Icons.calendar_today),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: endDate,
+                      firstDate: startDate,
+                      lastDate: DateTime(2035),
+                    );
+                    if (picked != null) setState(() => endDate = picked);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              if (!formKey.currentState!.validate()) return;
+              await SemesterService().createSemester(
+                SemesterModel(
+                  id: '',
+                  name: nameCtrl.text.trim(),
+                  startDate: startDate,
+                  endDate: endDate,
+                  isActive: false,
+                ),
+                adminUid,
+              );
+              if (ctx.mounted) Navigator.of(ctx).pop();
+            },
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<void> showAdminCourseFormDialog(
+  BuildContext context, {
+  CourseModel? existing,
+  required List<SemesterModel> semesters,
+  required List<UserModel> teachers,
+}) async {
+  final formKey = GlobalKey<FormState>();
+  final codeCtrl = TextEditingController(text: existing?.code ?? '');
+  final nameCtrl = TextEditingController(text: existing?.name ?? '');
+  final creditCtrl = TextEditingController(
+    text: existing != null ? existing.formattedCredit : '3',
+  );
+  final batchCtrl = TextEditingController(text: existing?.batch ?? '');
+  final deptCtrl = TextEditingController(text: existing?.department ?? '');
+  final classCodeCtrl =
+      TextEditingController(text: existing?.classroomCode ?? '');
+
+  var semesterId = existing != null &&
+          semesters.any((s) => s.id == existing.semesterId)
+      ? existing.semesterId
+      : (semesters.isNotEmpty ? semesters.first.id : '');
+  var teacherId = existing != null &&
+          teachers.any((t) => t.uid == existing.teacherId)
+      ? existing.teacherId
+      : (teachers.isNotEmpty ? teachers.first.uid : '');
+  var offered = existing?.offered ?? true;
+
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AlertDialog(
+        title: Text(existing == null ? 'Add Course' : 'Edit Course'),
+        content: SizedBox(
+          width: 460,
+          child: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: codeCtrl,
+                    decoration: const InputDecoration(labelText: 'Course Code'),
+                    validator: (v) =>
+                        AppUtils.validateRequired(v, label: 'Course code'),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Course Name'),
+                    validator: (v) =>
+                        AppUtils.validateRequired(v, label: 'Course name'),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    controller: creditCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Credits'),
+                    validator: (v) => AppUtils.validateNumberRange(
+                      v,
+                      min: 0.5,
+                      max: 12,
+                      label: 'Credits',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    controller: batchCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Batch (e.g. 2023)',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  DropdownButtonFormField<String>(
+                    initialValue: semesterId.isEmpty ? null : semesterId,
+                    decoration: const InputDecoration(labelText: 'Semester'),
+                    items: semesters
+                        .map(
+                          (s) => DropdownMenuItem<String>(
+                            value: s.id,
+                            child: Text(s.name),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) => setState(() => semesterId = v ?? ''),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  DropdownButtonFormField<String>(
+                    initialValue: teacherId.isEmpty ? null : teacherId,
+                    decoration: const InputDecoration(labelText: 'Teacher'),
+                    items: teachers
+                        .map(
+                          (t) => DropdownMenuItem<String>(
+                            value: t.uid,
+                            child: Text('${t.name} (${t.email})'),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) => setState(() => teacherId = v ?? ''),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    controller: deptCtrl,
+                    decoration: const InputDecoration(labelText: 'Department'),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    controller: classCodeCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Google Classroom Code (optional)',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Offered this semester'),
+                    value: offered,
+                    onChanged: (v) => setState(() => offered = v),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              if (!formKey.currentState!.validate()) return;
+              final admin = context.read<UserModel>();
+              final course = CourseModel(
+                id: existing?.id ?? '',
+                code: codeCtrl.text.trim(),
+                name: nameCtrl.text.trim(),
+                credit: double.tryParse(creditCtrl.text.trim()) ?? 3.0,
+                semesterId: semesterId,
+                teacherId: teacherId,
+                batch: batchCtrl.text.trim(),
+                classroomCode: classCodeCtrl.text.trim(),
+                department: deptCtrl.text.trim(),
+                offered: offered,
+                createdBy: existing?.createdBy ?? admin.uid,
+              );
+              final service = CourseService();
+              if (existing == null) {
+                await service.createCourse(course, actorId: admin.uid);
+              } else {
+                await service.updateCourse(
+                  course,
+                  actorId: admin.uid,
+                  previousTeacherId: existing.teacherId,
+                );
+              }
+              if (ctx.mounted) Navigator.of(ctx).pop();
+            },
+            child: Text(existing == null ? 'Create' : 'Save'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<void> showCourseEnrollmentsDialog(
+  BuildContext context,
+  CourseModel course,
+) async {
+  final userService = UserService();
+  final enrollmentService = EnrollmentService();
+
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(
+        'Enroll Students — ${course.code}${course.batch.isNotEmpty ? ' (Batch ${course.batch})' : ''}',
+      ),
+      content: SizedBox(
+        width: 520,
+        height: 440,
+        child: StreamBuilder<List<UserModel>>(
+          stream: userService.watchUsersByRole(AppRoles.student),
+          builder: (context, studentSnap) {
+            final students = studentSnap.data ?? const <UserModel>[];
+            final batchStudents = course.batch.isEmpty
+                ? const <UserModel>[]
+                : students
+                    .where((s) => s.active && s.batch == course.batch)
+                    .toList();
+
+            return StreamBuilder<List<EnrollmentModel>>(
+              stream: enrollmentService.watchEnrollmentsForCourse(course.id),
+              builder: (context, enrollSnap) {
+                final enrolledIds = (enrollSnap.data ?? const [])
+                    .map((e) => e.studentId)
+                    .toSet();
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (course.batch.isNotEmpty) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${batchStudents.length} active students in Batch ${course.batch}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                          FilledButton.tonalIcon(
+                            onPressed: batchStudents.isEmpty
+                                ? null
+                                : () async {
+                                    final count = await enrollmentService
+                                        .enrollWholeBatch(
+                                      courseId: course.id,
+                                      semesterId: course.semesterId,
+                                      batchStudents: batchStudents,
+                                    );
+                                    if (ctx.mounted) {
+                                      AppUtils.showSuccessSnackBar(
+                                        ctx,
+                                        'Enrolled $count students from Batch ${course.batch}.',
+                                      );
+                                    }
+                                  },
+                            icon: const Icon(Icons.groups),
+                            label: Text('Enroll whole batch (${course.batch})'),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 24),
+                    ],
+                    Expanded(
+                      child: students.isEmpty
+                          ? const Center(child: Text('No students available.'))
+                          : ListView.builder(
+                              itemCount: students.length,
+                              itemBuilder: (context, i) {
+                                final s = students[i];
+                                final isEnrolled = enrolledIds.contains(s.uid);
+                                return CheckboxListTile(
+                                  value: isEnrolled,
+                                  title: Text(
+                                    '${s.studentId ?? '-'} • ${s.name}',
+                                  ),
+                                  subtitle: Text(
+                                    'Batch ${s.batch ?? '-'}${s.department.isNotEmpty ? ' • ${s.department}' : ''}',
+                                  ),
+                                  onChanged: (checked) async {
+                                    if (checked == true) {
+                                      await enrollmentService.enrollStudent(
+                                        courseId: course.id,
+                                        studentId: s.uid,
+                                        semesterId: course.semesterId,
+                                      );
+                                    } else {
+                                      await enrollmentService.unenrollStudent(
+                                        courseId: course.id,
+                                        studentId: s.uid,
+                                      );
+                                    }
+                                  },
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(),
           child: const Text('Done'),
         ),
       ],
-    );
-  }
+    ),
+  );
 }

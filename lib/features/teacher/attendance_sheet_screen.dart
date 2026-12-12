@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants.dart';
+import '../../core/grading.dart';
 import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../models/attendance_model.dart';
@@ -48,14 +49,14 @@ class _AttendanceSheetScreenState extends State<AttendanceSheetScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.course.code} Attendance Sheet')),
+      appBar: AppBar(title: Text('${widget.course.code} Attendance Report')),
       body: SafeArea(
         child: StreamBuilder<List<AttendanceModel>>(
           key: ValueKey(_retrySeed),
           stream: _attendanceService.watchCourseAttendance(widget.course.id),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const LoadingView(message: 'Loading attendance sheet...');
+              return const LoadingView(message: 'Loading attendance report...');
             }
             if (snapshot.hasError) {
               return ErrorState(
@@ -75,7 +76,10 @@ class _AttendanceSheetScreenState extends State<AttendanceSheetScreen> {
               );
             }
 
-            if (widget.students.isEmpty) {
+            final sortedStudents = List<UserModel>.from(widget.students)
+              ..sort(UserModel.compareByStudentId);
+
+            if (sortedStudents.isEmpty) {
               return const EmptyState(
                 icon: Icons.people_outline,
                 message: 'No students enrolled in this course.',
@@ -90,8 +94,8 @@ class _AttendanceSheetScreenState extends State<AttendanceSheetScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${sessions.length} classes • ${widget.students.length} students',
-                          style: Theme.of(context).textTheme.bodyMedium,
+                          '${sessions.length} classes • ${widget.students.length} students (Leave excluded from %)',
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
                       PrimaryButton(
@@ -129,30 +133,36 @@ class _AttendanceSheetScreenState extends State<AttendanceSheetScreen> {
                           ),
                           const DataColumn(label: Text('%')),
                         ],
-                        rows: widget.students.map((student) {
+                        rows: sortedStudents.map((student) {
                           var present = 0;
+                          var absent = 0;
                           final dateCells = sessions.map((session) {
-                            final mark = session.records[student.uid];
-                            if (mark == true) {
+                            final status = session.records[student.uid];
+                            if (status == AttendanceStatus.present) {
                               present++;
                               return const DataCell(Text('P'));
                             }
-                            if (mark == false) {
+                            if (status == AttendanceStatus.absent) {
+                              absent++;
                               return const DataCell(Text('A'));
+                            }
+                            if (status == AttendanceStatus.leave) {
+                              return const DataCell(Text('L'));
                             }
                             return const DataCell(Text('-'));
                           }).toList();
 
-                          final pct = sessions.isEmpty
-                              ? 0
-                              : ((present / sessions.length) * 100).round();
+                          final pct = Grading.attendancePercentage(
+                            present: present,
+                            absent: absent,
+                          );
 
                           return DataRow(
                             cells: [
                               DataCell(Text(student.name)),
                               DataCell(Text(student.studentId ?? '-')),
                               ...dateCells,
-                              DataCell(Text('$pct%')),
+                              DataCell(Text('${pct.toStringAsFixed(1)}%')),
                             ],
                           );
                         }).toList(),

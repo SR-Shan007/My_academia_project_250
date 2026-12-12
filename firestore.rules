@@ -2,123 +2,208 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // True when the request comes from an authenticated Firebase user.
+
+    // Helpers
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Read the signed-in user's role from users/{uid}, or '' if the doc does not exist yet.
-    function userRole() {
-      let path = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(path) ? get(path).data.role : '';
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
-    // True when the signed-in user has the admin role.
+    function tokenEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isStudentEmail() {
+      return tokenEmail().matches('^[0-9]{10}@student\\.sust\\.edu$');
+    }
+
+    function isTeacherEmail() {
+      return tokenEmail().matches('^.+iict@sust\\.edu$');
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userExists() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function role() {
+      return userExists() ? userDoc().data.role : '';
+    }
+
+    function isActive() {
+      return isEmailVerified() && userExists() && userDoc().data.active == true;
+    }
+
     function isAdmin() {
-      return isSignedIn() && userRole() == 'admin';
+      return isActive() && role() == 'admin';
     }
 
-    // True when the signed-in user has the teacher role.
     function isTeacher() {
-      return isSignedIn() && userRole() == 'teacher';
+      return isActive() && role() == 'teacher';
     }
 
-    // True when the signed-in teacher is assigned to the given courseId.
+    function isStudent() {
+      return isActive() && role() == 'student';
+    }
+
     function teachesCourse(courseId) {
-      let coursePath = /databases/$(database)/documents/courses/$(courseId);
-      return isTeacher()
-        && exists(coursePath)
-        && get(coursePath).data.teacherId == request.auth.uid;
+      return isTeacher() &&
+        exists(/databases/$(database)/documents/courses/$(courseId)) &&
+        get(/databases/$(database)/documents/courses/$(courseId)).data.teacherId == request.auth.uid;
     }
 
+    function isEnrolled(courseId) {
+      return isStudent() &&
+        exists(/databases/$(database)/documents/enrollments/$(courseId + '_' + request.auth.uid));
+    }
+
+    // 1. users: self create requires email_verified == true, doc email == token email, and role matching SUST email regex (never admin).
     match /users/{uid} {
-      // Users can read their own profile; admins and teachers can read all user profiles.
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin() || isTeacher());
-
-      // Users can create only their own doc with role == "student"; admins can create any user.
-      allow create: if (isSignedIn() && request.auth.uid == uid && request.resource.data.role == 'student')
-        || isAdmin();
-
-      // Users can update their own doc without changing role; admins can update other users (including role).
-      allow update: if (isSignedIn() && request.auth.uid == uid && request.resource.data.role == resource.data.role)
-        || (isAdmin() && request.auth.uid != uid);
-
-      // Only admins can delete user docs, and they cannot delete their own doc.
-      allow delete: if isAdmin() && request.auth.uid != uid;
+      allow read: if isSignedIn() && (request.auth.uid == uid || isActive());
+      allow create: if isEmailVerified() &&
+        request.auth.uid == uid &&
+        request.resource.data.email == tokenEmail() &&
+        request.resource.data.active == true &&
+        (
+          (request.resource.data.role == 'student' && isStudentEmail()) ||
+          (request.resource.data.role == 'teacher' && isTeacherEmail())
+        );
+      allow update: if isAdmin() || (
+        isEmailVerified() &&
+        request.auth.uid == uid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'phone', 'lastNotificationsReadAt'])
+      );
+      allow delete: if isAdmin();
     }
 
+    // 2. batches: readable by active verified users, writable only by admin.
+    match /batches/{batchId} {
+      allow read: if isActive();
+      allow write: if isAdmin();
+    }
+
+    // 3. semesters: readable by active users, writable only by admin.
+    match /semesters/{semesterId} {
+      allow read: if isActive();
+      allow write: if isAdmin();
+    }
+
+    // 4. courses: readable by active users; teachers can create/edit their own courses; admin has full control.
     match /courses/{courseId} {
-      // Any signed-in user can view courses.
-      allow read: if isSignedIn();
-
-      // Only admins can create or delete courses.
-      allow create, delete: if isAdmin();
-
-      // Admins can update any course field; assigned teachers can update only materials, classroomCode, and resultUrl.
-      allow update: if isAdmin()
-        || (isTeacher()
-          && resource.data.teacherId == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'materials',
-            'classroomCode',
-            'resultUrl'
-          ]));
+      allow read: if isActive();
+      allow create: if isAdmin() || (
+        isTeacher() && request.resource.data.teacherId == request.auth.uid
+      );
+      allow update, delete: if isAdmin() || (
+        isTeacher() && resource.data.teacherId == request.auth.uid
+      );
     }
 
+    // 5. enrollments: readable by active users; managed by admin or the course teacher.
     match /enrollments/{enrollmentId} {
-      // Any signed-in user can read enrollments.
-      allow read: if isSignedIn();
-
-      // Only admins can enroll or unenroll students.
-      allow write: if isAdmin();
-    }
-
-    match /events/{eventId} {
-      // Any signed-in user can read events.
-      allow read: if isSignedIn();
-
-      // Admins can create any event; teachers can create events only for courses they teach.
-      allow create: if isAdmin() || teachesCourse(request.resource.data.courseId);
-
-      // Admins can update any event; teachers can update events only for courses they teach.
-      allow update: if isAdmin()
-        || (teachesCourse(resource.data.courseId) && teachesCourse(request.resource.data.courseId));
-
-      // Admins can delete any event; teachers can delete events only for courses they teach.
-      allow delete: if isAdmin() || teachesCourse(resource.data.courseId);
-    }
-
-    match /notices/{noticeId} {
-      // Any signed-in user can read notices.
-      allow read: if isSignedIn();
-
-      // Only admins can create, update, or delete notices.
-      allow write: if isAdmin();
-    }
-
-    match /attendance/{attendanceId} {
-      // Admins can read all attendance; teachers can read records for courses they teach (including checking non-existent dates).
-      allow read: if isAdmin()
-        || (isTeacher() && (resource == null || teachesCourse(resource.data.courseId)));
-
-      // Admins can write all attendance; teachers can create or update attendance only for courses they teach.
+      allow read: if isActive();
       allow create, update: if isAdmin() || teachesCourse(request.resource.data.courseId);
-
-      // Admins can delete any attendance; teachers can delete attendance only for courses they teach.
       allow delete: if isAdmin() || teachesCourse(resource.data.courseId);
     }
 
-    match /config/{docId} {
-      // Any signed-in user can read app configuration such as config/app.resultPortalUrl.
-      allow read: if isSignedIn();
-
-      // Only admins can create, update, or delete app configuration.
+    // 6. routines: active users see published routines (teachers also see their own); only admin writes.
+    match /routines/{routineId} {
+      allow read: if isAdmin() || (
+        isActive() && (
+          resource.data.published == true ||
+          resource.data.teacherId == request.auth.uid
+        )
+      );
       allow write: if isAdmin();
     }
 
-    // Deny access to any other collection by default.
-    match /{document=**} {
-      allow read, write: if false;
+    // 7. exams: active users read published exams; admin has full control.
+    match /exams/{examId} {
+      allow read: if isAdmin() || (isActive() && resource.data.published == true);
+      allow write: if isAdmin();
+    }
+
+    // 8. assignments: readable by active users; created/edited/deleted by admin or course teacher.
+    match /assignments/{assignmentId} {
+      allow read: if isActive();
+      allow create: if isAdmin() || teachesCourse(request.resource.data.courseId);
+      allow update, delete: if isAdmin() || teachesCourse(resource.data.courseId);
+    }
+
+    // 9. submissions: students submit/read their own; course teachers and admins can read.
+    match /submissions/{submissionId} {
+      allow read: if isAdmin() ||
+        (isStudent() && resource.data.studentId == request.auth.uid) ||
+        teachesCourse(resource.data.courseId);
+      allow create, update: if isAdmin() || (
+        isStudent() && request.resource.data.studentId == request.auth.uid
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 10. attendance: teachers manage their courses; students read courses they are enrolled in; admin full access.
+    match /attendance/{attendanceId} {
+      allow read: if isAdmin() ||
+        teachesCourse(resource.data.courseId) ||
+        isEnrolled(resource.data.courseId);
+      allow create, update: if isAdmin() || teachesCourse(request.resource.data.courseId);
+      allow delete: if isAdmin() || teachesCourse(resource.data.courseId);
+    }
+
+    // 11. results: students read ONLY their own published results; teachers edit draft/rejected only; admin approves/publishes.
+    match /results/{resultId} {
+      allow read: if isAdmin() ||
+        teachesCourse(resource.data.courseId) ||
+        (isStudent() &&
+          resource.data.studentId == request.auth.uid &&
+          resource.data.status == 'published');
+      allow create: if isAdmin() || (
+        teachesCourse(request.resource.data.courseId) &&
+        request.resource.data.status in ['draft', 'submitted']
+      );
+      allow update: if isAdmin() || (
+        teachesCourse(resource.data.courseId) &&
+        resource.data.status in ['draft', 'rejected'] &&
+        request.resource.data.status in ['draft', 'submitted']
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 12. materials: readable by active users; managed by admin or course teacher.
+    match /materials/{materialId} {
+      allow read: if isActive();
+      allow create: if isAdmin() || teachesCourse(request.resource.data.courseId);
+      allow update, delete: if isAdmin() || teachesCourse(resource.data.courseId);
+    }
+
+    // 13. notices: readable by signed-in active users (audience filtered client-side); written by admin or active teacher.
+    match /notices/{noticeId} {
+      allow read: if isActive();
+      allow create: if isAdmin() || isTeacher();
+      allow update, delete: if isAdmin() || (
+        isTeacher() && resource.data.createdBy == request.auth.uid
+      );
+    }
+
+    // 14. notifications: readable by active users; created by admin or teacher; updated/deleted by admin.
+    match /notifications/{notificationId} {
+      allow read: if isActive();
+      allow create: if isAdmin() || isTeacher();
+      allow update, delete: if isAdmin();
+    }
+
+    // 15. activities: readable/deletable by admin; created by verified users for audit trail.
+    match /activities/{activityId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isEmailVerified();
     }
   }
 }
