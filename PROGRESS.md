@@ -33,6 +33,7 @@
 - [x] **Phase 15 — Admin Dashboard**: `dashboard_page.dart` (6 stat cards via `.count()`, `fl_chart` Bar & Pie charts, recent activities).
 
 ## Manual Steps
+- Redeploy Firestore rules (`firebase deploy --only firestore:rules`) after all fixes are complete.
 - Before release: empty `devTeacherEmails` and remove the allowlist line from `firestore.rules`, then redeploy rules.
 - Before release: set `devPreviewMode = false` in `lib/core/constants.dart` before deploying Admin Web to Firebase Hosting.
 
@@ -40,3 +41,6 @@
 - **Fix 1 (A1 — Remove active semester concept)**:
   - *Decisions*: Removed `isActive` from `SemesterModel`, removed `setActiveSemester` and the "Set Active" button, and replaced the "Active Semesters" stat with "Total Semesters". All semesters are usable simultaneously in every dropdown.
   - *Files changed*: `lib/models/semester_model.dart`, `lib/services/semester_service.dart`, `lib/services/stats_service.dart`, `lib/features/admin/dashboard_page.dart`, `lib/features/admin/courses_page.dart`, `lib/features/admin/course_dialogs.dart`, `lib/features/teacher/my_courses_tab.dart`, `PROGRESS.md`.
+- **Fix 2 (A2 — Admin result entry & shared marks table)**:
+  - *Decisions*: Extracted shared `ResultEntryTable` widget (Assignment, CT, Midterm, Final, live total/grade/GP, status, Save) reused by both Teacher and Admin. Added "Enter / Edit Results" mode with course selector on Admin Results page (direct status `draft`/`approved`/`published`) while keeping the Review & Publish flow. Made admin `read, write` explicit on `/results/{resultId}` in `firestore.rules`.
+  - *Files changed*: `lib/core/widgets/result_entry_table.dart`, `lib/core/widgets/widgets.dart`, `lib/services/result_service.dart`, `lib/features/teacher/results_entry_screen.dart`, `lib/features/admin/results_page.dart`, `firestore.rules`, `PROGRESS.md`.

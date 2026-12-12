@@ -111,6 +111,63 @@ class ResultService {
     }
   }
 
+  /// Admin saves marks directly with status (draft, approved, or published).
+  Future<void> saveAdminResult({
+    required String courseId,
+    required String courseCode,
+    required String studentId,
+    required String semesterId,
+    required String adminUid,
+    double? assignment,
+    double? classTest,
+    double? midterm,
+    double? finalExam,
+    required String status,
+  }) async {
+    final outcome = Grading.evaluate(
+      assignment: assignment,
+      classTest: classTest,
+      midterm: midterm,
+      finalExam: finalExam,
+    );
+    final id = ResultModel.docId(courseId, studentId);
+    final model = ResultModel(
+      id: id,
+      courseId: courseId,
+      studentId: studentId,
+      semesterId: semesterId,
+      assignment: assignment,
+      classTest: classTest,
+      midterm: midterm,
+      finalExam: finalExam,
+      total: outcome.total,
+      grade: outcome.grade,
+      gradePoint: outcome.gradePoint,
+      status: status,
+      rejectionNote: null,
+      updatedBy: adminUid,
+      updatedAt: DateTime.now(),
+    );
+    await _results.doc(id).set(model.toMap());
+
+    if (status == ResultStatus.published) {
+      await _notificationService.send(
+        title: 'Result Published: $courseCode',
+        body: 'Your result for $courseCode (${outcome.grade}) is now published.',
+        type: 'result',
+        audienceRole: AppRoles.student,
+        courseId: courseId,
+        userId: studentId,
+      );
+    }
+
+    await _activityService.log(
+      message: 'Saved $courseCode result ($status)',
+      actorId: adminUid,
+      type: 'result',
+    );
+  }
+
   /// Admin approves, rejects (with note), publishes, or unpublishes a result.
   Future<void> updateStatusAsAdmin({
     required ResultModel result,

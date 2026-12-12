@@ -160,23 +160,18 @@ service cloud.firestore {
       allow delete: if isAdmin() || teachesCourse(resource.data.courseId);
     }
 
-    // 11. results: students read ONLY their own published results; teachers edit draft/rejected only; admin approves/publishes.
+    // 11. results: admin has full read/write; teachers edit draft/rejected; students read own published.
     match /results/{resultId} {
-      allow read: if isAdmin() ||
-        teachesCourse(resource.data.courseId) ||
+      allow read, write: if isAdmin();
+      allow read: if teachesCourse(resource.data.courseId) ||
         (isStudent() &&
           resource.data.studentId == request.auth.uid &&
           resource.data.status == 'published');
-      allow create: if isAdmin() || (
-        teachesCourse(request.resource.data.courseId) &&
-        request.resource.data.status in ['draft', 'submitted']
-      );
-      allow update: if isAdmin() || (
-        teachesCourse(resource.data.courseId) &&
+      allow create: if teachesCourse(request.resource.data.courseId) &&
+        request.resource.data.status in ['draft', 'submitted'];
+      allow update: if teachesCourse(resource.data.courseId) &&
         resource.data.status in ['draft', 'rejected'] &&
-        request.resource.data.status in ['draft', 'submitted']
-      );
-      allow delete: if isAdmin();
+        request.resource.data.status in ['draft', 'submitted'];
     }
 
     // 12. materials: readable by active users; managed by admin or course teacher.

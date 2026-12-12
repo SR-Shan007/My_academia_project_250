@@ -7,6 +7,7 @@ export 'event_tile.dart';
 export 'loading_view.dart';
 export 'notifications_screen.dart';
 export 'primary_button.dart';
+export 'result_entry_table.dart';
 export 'search_field.dart';
 export 'section_header.dart';
 export 'stat_card.dart';
