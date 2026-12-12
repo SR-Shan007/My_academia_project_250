@@ -34,6 +34,7 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
   final _enrollmentService = EnrollmentService();
   late final TextEditingController _classroomCtrl;
   bool _isSavingCode = false;
+  int _retrySeed = 0;
 
   @override
   void initState() {
@@ -57,6 +58,7 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
         credit: widget.course.credit,
         semesterId: widget.course.semesterId,
         teacherId: widget.course.teacherId,
+        batch: widget.course.batch,
         classroomCode: _classroomCtrl.text.trim(),
         department: widget.course.department,
         offered: widget.course.offered,
@@ -66,9 +68,12 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
       if (mounted) {
         AppUtils.showSuccessSnackBar(context, 'Classroom code saved.');
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        AppUtils.showErrorSnackBar(context, 'Failed to update classroom code.');
+        AppUtils.showErrorSnackBar(
+          context,
+          'Failed to update classroom code: $e',
+        );
       }
     } finally {
       if (mounted) setState(() => _isSavingCode = false);
@@ -86,19 +91,46 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
         appBar: AppBar(title: Text(widget.course.code)),
         body: SafeArea(
           child: StreamBuilder<List<EnrollmentModel>>(
+            key: ValueKey('enroll_$_retrySeed'),
             stream: _enrollmentService
                 .watchEnrollmentsForCourse(widget.course.id),
             builder: (context, enrollSnap) {
+              if (enrollSnap.connectionState == ConnectionState.waiting) {
+                return const LoadingView(
+                  message: 'Loading enrolled students...',
+                );
+              }
+              if (enrollSnap.hasError) {
+                return ErrorState(
+                  message:
+                      'Could not load course enrollments: ${enrollSnap.error}',
+                  retry: () => setState(() => _retrySeed++),
+                );
+              }
+
               final enrolledIds = (enrollSnap.data ?? const <EnrollmentModel>[])
                   .map((e) => e.studentId)
                   .toSet();
 
               return StreamBuilder<List<UserModel>>(
+                key: ValueKey('students_$_retrySeed'),
                 stream: userService.watchUsersByRole(AppRoles.student),
                 builder: (context, studentsSnap) {
+                  if (studentsSnap.connectionState == ConnectionState.waiting) {
+                    return const LoadingView(message: 'Loading students...');
+                  }
+                  if (studentsSnap.hasError) {
+                    return ErrorState(
+                      message:
+                          'Could not load student profiles: ${studentsSnap.error}',
+                      retry: () => setState(() => _retrySeed++),
+                    );
+                  }
+
                   final students = (studentsSnap.data ?? const <UserModel>[])
                       .where((u) => enrolledIds.contains(u.uid))
-                      .toList();
+                      .toList()
+                    ..sort(UserModel.compareByStudentId);
 
                   return ListView(
                     padding: const EdgeInsets.all(AppSpacing.lg),
@@ -114,6 +146,7 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
                             const SizedBox(height: AppSpacing.xs),
                             Text(
                               '${widget.course.code} • ${widget.course.formattedCredit} credits'
+                              '${widget.course.batch.isNotEmpty ? ' • Batch ${widget.course.batch}' : ''}'
                               '${widget.semesterName.isNotEmpty ? ' • ${widget.semesterName}' : ''}',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
@@ -207,19 +240,24 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
                       else
                         AppCard(
                           padding: EdgeInsets.zero,
-                          child: Column(
-                            children: students
-                                .map(
-                                  (s) => ListTile(
-                                    title: Text(s.name),
-                                    subtitle: Text(
-                                      s.studentId != null
-                                          ? '${s.studentId} • ${s.email}'
-                                          : s.email,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
+                          child: ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: students.length,
+                            separatorBuilder: (_, __) =>
+                                const Divider(height: 1),
+                            itemBuilder: (context, index) {
+                              final s = students[index];
+                              return ListTile(
+                                leading: CircleAvatar(
+                                  child: Text('${index + 1}'),
+                                ),
+                                title: Text(s.name),
+                                subtitle: Text(
+                                  'Reg: ${s.studentId ?? '-'} • Batch ${s.batch ?? '-'}',
+                                ),
+                              );
+                            },
                           ),
                         ),
                     ],
