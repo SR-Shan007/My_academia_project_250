@@ -112,8 +112,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   ),
                   _statBox(
                     StatCard(
-                      label: 'Active Semesters',
-                      value: '${stats.activeSemesters}',
+                      label: 'Total Semesters',
+                      value: '${stats.totalSemesters}',
                       icon: Icons.calendar_today_outlined,
                       color: const Color(0xFF1E88E5),
                     ),

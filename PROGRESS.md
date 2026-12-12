@@ -35,3 +35,8 @@
 ## Manual Steps
 - Before release: empty `devTeacherEmails` and remove the allowlist line from `firestore.rules`, then redeploy rules.
 - Before release: set `devPreviewMode = false` in `lib/core/constants.dart` before deploying Admin Web to Firebase Hosting.
+
+## Fixes Log
+- **Fix 1 (A1 — Remove active semester concept)**:
+  - *Decisions*: Removed `isActive` from `SemesterModel`, removed `setActiveSemester` and the "Set Active" button, and replaced the "Active Semesters" stat with "Total Semesters". All semesters are usable simultaneously in every dropdown.
+  - *Files changed*: `lib/models/semester_model.dart`, `lib/services/semester_service.dart`, `lib/services/stats_service.dart`, `lib/features/admin/dashboard_page.dart`, `lib/features/admin/courses_page.dart`, `lib/features/admin/course_dialogs.dart`, `lib/features/teacher/my_courses_tab.dart`, `PROGRESS.md`.

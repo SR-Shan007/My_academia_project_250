@@ -38,23 +38,6 @@ class SemesterService {
     await _semesters.doc(semester.id).update(semester.toMap());
   }
 
-  Future<void> setActiveSemester(String semesterId, String actorId) async {
-    final snapshot = await _semesters.get();
-    final batch = _firestore.batch();
-    String activeName = semesterId;
-    for (final doc in snapshot.docs) {
-      final isTarget = doc.id == semesterId;
-      if (isTarget) activeName = (doc.data()['name'] as String?) ?? semesterId;
-      batch.update(doc.reference, {'isActive': isTarget});
-    }
-    await batch.commit();
-    await _activityService.log(
-      message: 'Set active semester to $activeName',
-      actorId: actorId,
-      type: 'semester',
-    );
-  }
-
   Future<void> deleteSemester(String semesterId) async {
     await _semesters.doc(semesterId).delete();
   }

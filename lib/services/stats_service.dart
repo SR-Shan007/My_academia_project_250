@@ -7,7 +7,7 @@ class DashboardStats {
     required this.totalStudents,
     required this.totalTeachers,
     required this.totalCourses,
-    required this.activeSemesters,
+    required this.totalSemesters,
     required this.totalEnrollments,
     required this.upcomingExams,
   });
@@ -15,7 +15,7 @@ class DashboardStats {
   final int totalStudents;
   final int totalTeachers;
   final int totalCourses;
-  final int activeSemesters;
+  final int totalSemesters;
   final int totalEnrollments;
   final int upcomingExams;
 }
@@ -42,11 +42,7 @@ class StatsService {
           .count()
           .get(),
       _firestore.collection(AppCollections.courses).count().get(),
-      _firestore
-          .collection(AppCollections.semesters)
-          .where('isActive', isEqualTo: true)
-          .count()
-          .get(),
+      _firestore.collection(AppCollections.semesters).count().get(),
       _firestore.collection(AppCollections.enrollments).count().get(),
       _firestore
           .collection(AppCollections.exams)
@@ -59,7 +55,7 @@ class StatsService {
       totalStudents: results[0].count ?? 0,
       totalTeachers: results[1].count ?? 0,
       totalCourses: results[2].count ?? 0,
-      activeSemesters: results[3].count ?? 0,
+      totalSemesters: results[3].count ?? 0,
       totalEnrollments: results[4].count ?? 0,
       upcomingExams: results[5].count ?? 0,
     );

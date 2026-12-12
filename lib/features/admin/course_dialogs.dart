@@ -55,51 +55,25 @@ Future<void> showSemesterManagerDialog(BuildContext context) async {
                     itemBuilder: (context, i) {
                       final s = semesters[i];
                       return ListTile(
-                        title: Row(
-                          children: [
-                            Text(s.name),
-                            if (s.isActive) ...[
-                              const SizedBox(width: 8),
-                              const StatusBadge(
-                                status: 'active',
-                                label: 'Active',
-                              ),
-                            ],
-                          ],
-                        ),
+                        title: Text(s.name),
                         subtitle: Text(
                           '${AppUtils.formatShortDate(s.startDate)} – ${AppUtils.formatShortDate(s.endDate)}',
                         ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (!s.isActive)
-                              TextButton(
-                                onPressed: () async {
-                                  await semesterService.setActiveSemester(
-                                    s.id,
-                                    admin.uid,
-                                  );
-                                },
-                                child: const Text('Set Active'),
-                              ),
-                            IconButton(
-                              tooltip: 'Delete semester',
-                              icon: const Icon(Icons.delete_outline, size: 20),
-                              onPressed: () async {
-                                final ok = await ConfirmDialog.show(
-                                  context,
-                                  title: 'Delete Semester',
-                                  message: 'Delete ${s.name}?',
-                                  confirmLabel: 'Delete',
-                                  isDestructive: true,
-                                );
-                                if (ok) {
-                                  await semesterService.deleteSemester(s.id);
-                                }
-                              },
-                            ),
-                          ],
+                        trailing: IconButton(
+                          tooltip: 'Delete semester',
+                          icon: const Icon(Icons.delete_outline, size: 20),
+                          onPressed: () async {
+                            final ok = await ConfirmDialog.show(
+                              context,
+                              title: 'Delete Semester',
+                              message: 'Delete ${s.name}?',
+                              confirmLabel: 'Delete',
+                              isDestructive: true,
+                            );
+                            if (ok) {
+                              await semesterService.deleteSemester(s.id);
+                            }
+                          },
                         ),
                       );
                     },
@@ -197,7 +171,6 @@ Future<void> _openCreateSemesterDialog(
                   name: nameCtrl.text.trim(),
                   startDate: startDate,
                   endDate: endDate,
-                  isActive: false,
                 ),
                 adminUid,
               );

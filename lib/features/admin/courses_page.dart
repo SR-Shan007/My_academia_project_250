@@ -43,8 +43,6 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
         builder: (context, semSnap) {
           final semesters = semSnap.data ?? const <SemesterModel>[];
           final semMap = {for (final s in semesters) s.id: s.name};
-          final activeSem =
-              semesters.where((s) => s.isActive).cast<SemesterModel?>().firstOrNull;
 
           return StreamBuilder<List<UserModel>>(
             stream: _userService.watchUsersByRole(AppRoles.teacher),
@@ -61,24 +59,9 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
                     alignment: WrapAlignment.spaceBetween,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Courses & Semesters',
-                            style: theme.textTheme.headlineSmall,
-                          ),
-                          if (activeSem != null) ...[
-                            const SizedBox(width: AppSpacing.md),
-                            Chip(
-                              avatar: const Icon(
-                                Icons.check_circle_outline,
-                                size: 16,
-                              ),
-                              label: Text('Active: ${activeSem.name}'),
-                            ),
-                          ],
-                        ],
+                      Text(
+                        'Courses & Semesters',
+                        style: theme.textTheme.headlineSmall,
                       ),
                       Row(
                         mainAxisSize: MainAxisSize.min,

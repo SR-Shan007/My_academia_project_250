@@ -45,9 +45,7 @@ class _TeacherMyCoursesTabState extends State<TeacherMyCoursesTab> {
     final batchCtrl = TextEditingController();
     final classroomCtrl = TextEditingController();
     final deptCtrl = TextEditingController(text: teacher.department);
-    var selectedSemId = semesters
-        .firstWhere((s) => s.isActive, orElse: () => semesters.first)
-        .id;
+    var selectedSemId = semesters.first.id;
     var isSaving = false;
 
     await showDialog<void>(
