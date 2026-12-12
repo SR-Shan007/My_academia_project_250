@@ -49,24 +49,32 @@ class NotificationBell extends StatelessWidget {
               lastReadAt: user.lastNotificationsReadAt,
             );
 
-            return IconButton(
-              tooltip: 'Notifications',
-              onPressed: onTap ??
-                  () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => NotificationsScreen(
-                          courseIds: courseIds,
-                          user: user,
-                          studentSemesterId: studentSemId,
+            return Semantics(
+              button: true,
+              label: unread > 0
+                  ? 'Notifications, $unread unread'
+                  : 'Notifications',
+              child: IconButton(
+                tooltip: unread > 0
+                    ? 'Notifications ($unread unread)'
+                    : 'Notifications',
+                onPressed: onTap ??
+                    () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => NotificationsScreen(
+                            courseIds: courseIds,
+                            user: user,
+                            studentSemesterId: studentSemId,
+                          ),
                         ),
-                      ),
-                    );
-                  },
-              icon: Badge(
-                isLabelVisible: unread > 0,
-                label: Text(unread > 99 ? '99+' : '$unread'),
-                child: const Icon(Icons.notifications_outlined),
+                      );
+                    },
+                icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text(unread > 99 ? '99+' : '$unread'),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
               ),
             );
           },

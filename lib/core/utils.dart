@@ -149,6 +149,7 @@ class AppUtils {
   AppUtils._();
 
   static final DateFormat _dateFormat = DateFormat('EEE, d MMM yyyy');
+  static final DateFormat _dayMonthFormat = DateFormat('EEE, d MMM');
   static final DateFormat _shortDateFormat = DateFormat('d MMM yyyy');
   static final DateFormat _timeFormat = DateFormat('h:mm a');
   static final DateFormat _dateTimeFormat = DateFormat('EEE, d MMM • h:mm a');
@@ -156,9 +157,20 @@ class AppUtils {
 
   static String formatDate(DateTime date) => _dateFormat.format(date);
 
+  static String formatDayMonth(DateTime date) => _dayMonthFormat.format(date);
+
   static String formatShortDate(DateTime date) => _shortDateFormat.format(date);
 
   static String formatTime(DateTime date) => _timeFormat.format(date);
+
+  static String formatTimeRange(String startHHmm, String endHHmm) {
+    final s = parseTimeOfDay(startHHmm);
+    final e = parseTimeOfDay(endHHmm);
+    final now = DateTime.now();
+    final sDt = DateTime(now.year, now.month, now.day, s.hour, s.minute);
+    final eDt = DateTime(now.year, now.month, now.day, e.hour, e.minute);
+    return '${_timeFormat.format(sDt)} - ${_timeFormat.format(eDt)}';
+  }
 
   static String formatDateTime(DateTime date) => _dateTimeFormat.format(date);
 
