@@ -80,3 +80,6 @@
 - **Fix 4 (Remove active semester concept — verification)**:
   - *Decisions*: Verified across `lib/`, `test/`, and `firestore.rules` that `isActive`, `activeSemester`, `Set active`, and `Active Semesters` are completely removed (replaced with `Total Semesters`, all semesters listed in every dropdown).
   - *Files changed*: `PROGRESS.md`.
+- **Fix: teacher add class error**:
+  - *Decisions*: Root cause was `showTeacherAddClassDialog` / `showTeacherAddExamDialog` disposing `TextEditingController`s immediately after `Navigator.pop()` while the dialog route was still animating out and `finally` called `setState`, plus separate unbatched writes for routine/exam and notification. Refactored both dialogs into `StatefulWidget`s (`_TeacherAddClassDialog`, `_TeacherAddExamDialog`) that dispose controllers in `State.dispose()`, switched conflict checks to one-shot `fetchPublishedRoutines()` / `fetchPublishedExams()`, combined routine/exam + notification into a single `WriteBatch`, and kept `ActivityService.log` best-effort in its own `try/catch`.
+  - *Files changed*: `lib/features/teacher/course_schedule_dialogs.dart`, `lib/services/routine_service.dart`, `lib/services/exam_service.dart`, `PROGRESS.md`.

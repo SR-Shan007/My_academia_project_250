@@ -40,20 +40,54 @@ class ExamService {
     });
   }
 
+  Future<List<ExamModel>> fetchPublishedExams() async {
+    final snap = await _exams.where('published', isEqualTo: true).get();
+    final list = snap.docs
+        .map((doc) => ExamModel.fromMap(doc.id, doc.data()))
+        .toList();
+    list.sort((a, b) => a.startDateTime.compareTo(b.startDateTime));
+    return list;
+  }
+
   Future<void> createExam(
     ExamModel exam, {
     required String courseCode,
     required String actorId,
   }) async {
-    await _exams.add(exam.toMap());
     if (exam.published) {
-      await _notifyExam(exam, courseCode, isUpdate: false);
+      final batch = _firestore.batch();
+      final examRef = _exams.doc();
+      batch.set(examRef, exam.toMap());
+
+      final notificationRef =
+          _firestore.collection(AppCollections.notifications).doc();
+      batch.set(notificationRef, {
+        'title': 'Exam Schedule Published',
+        'body':
+            '$courseCode ${ExamTypes.label(exam.examType)} on ${AppUtils.formatShortDate(exam.date)} '
+            '(${exam.startTime}-${exam.endTime}, Room ${exam.room}).',
+        'type': 'exam',
+        'audienceRole': 'all',
+        'semesterId': exam.semesterId,
+        'courseId': exam.courseId,
+        'userId': null,
+        'createdAt': Timestamp.fromDate(DateTime.now()),
+      });
+
+      await batch.commit();
+    } else {
+      await _exams.add(exam.toMap());
     }
-    await _activityService.log(
-      message: 'Scheduled ${ExamTypes.label(exam.examType)} for $courseCode',
-      actorId: actorId,
-      type: 'exam',
-    );
+
+    try {
+      await _activityService.log(
+        message: 'Scheduled ${ExamTypes.label(exam.examType)} for $courseCode',
+        actorId: actorId,
+        type: 'exam',
+      );
+    } catch (_) {
+      // Activity log is best-effort.
+    }
   }
 
   Future<void> updateExam(

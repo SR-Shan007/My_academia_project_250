@@ -59,34 +59,59 @@ class RoutineService {
     });
   }
 
+  Future<List<RoutineModel>> fetchPublishedRoutines() async {
+    final snap = await _routines.where('published', isEqualTo: true).get();
+    final list = snap.docs
+        .map((doc) => RoutineModel.fromMap(doc.id, doc.data()))
+        .toList();
+    list.sort((a, b) => a.startTime.compareTo(b.startTime));
+    return list;
+  }
+
   Future<void> createRoutine(RoutineModel routine) async {
     await _routines.add(routine.toMap());
   }
 
-  /// Teacher creates a published one-off extra/makeup class and notifies students.
+  /// Teacher creates a published one-off extra/makeup class and notifies
+  /// students atomically in a single WriteBatch. Activity logging is best-effort.
   Future<void> createTeacherExtraClass(
     RoutineModel routine, {
     required String courseCode,
     required String actorId,
   }) async {
-    await _routines.add(routine.toMap());
     final dateText = routine.date != null
         ? '${routine.date!.year}-${routine.date!.month.toString().padLeft(2, '0')}-${routine.date!.day.toString().padLeft(2, '0')}'
         : '';
-    await _notificationService.send(
-      title: 'Extra Class: $courseCode',
-      body:
+
+    final batch = _firestore.batch();
+    final routineRef = _routines.doc();
+    batch.set(routineRef, routine.toMap());
+
+    final notificationRef =
+        _firestore.collection(AppCollections.notifications).doc();
+    batch.set(notificationRef, {
+      'title': 'Extra Class: $courseCode',
+      'body':
           '$courseCode extra class on $dateText (${routine.startTime}-${routine.endTime}, Room ${routine.room}).',
-      type: 'routine',
-      audienceRole: AppRoles.student,
-      semesterId: routine.semesterId,
-      courseId: routine.courseId,
-    );
-    await _activityService.log(
-      message: 'Added extra class for $courseCode ($dateText)',
-      actorId: actorId,
-      type: 'routine',
-    );
+      'type': 'routine',
+      'audienceRole': AppRoles.student,
+      'semesterId': routine.semesterId,
+      'courseId': routine.courseId,
+      'userId': null,
+      'createdAt': Timestamp.fromDate(DateTime.now()),
+    });
+
+    await batch.commit();
+
+    try {
+      await _activityService.log(
+        message: 'Added extra class for $courseCode ($dateText)',
+        actorId: actorId,
+        type: 'routine',
+      );
+    } catch (_) {
+      // Activity log is best-effort.
+    }
   }
 
   Future<void> updateRoutine(RoutineModel routine) async {
