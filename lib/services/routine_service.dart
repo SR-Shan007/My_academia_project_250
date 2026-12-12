@@ -44,6 +44,21 @@ class RoutineService {
     });
   }
 
+  /// Teacher-scoped published routines query matching Firestore rules.
+  Stream<List<RoutineModel>> watchTeacherPublishedRoutines(String teacherUid) {
+    return _routines
+        .where('published', isEqualTo: true)
+        .where('teacherId', isEqualTo: teacherUid)
+        .snapshots()
+        .map((snap) {
+      final list = snap.docs
+          .map((doc) => RoutineModel.fromMap(doc.id, doc.data()))
+          .toList();
+      list.sort((a, b) => a.startTime.compareTo(b.startTime));
+      return list;
+    });
+  }
+
   Future<void> createRoutine(RoutineModel routine) async {
     await _routines.add(routine.toMap());
   }

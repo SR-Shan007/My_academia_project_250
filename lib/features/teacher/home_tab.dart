@@ -82,7 +82,7 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
             ),
             const SectionHeader(title: "Today's Classes"),
             _buildClasses(user.uid, coursesById, todayOnly: true),
-            const SectionHeader(title: 'Upcoming Classes'),
+            const SectionHeader(title: 'Upcoming Classes (Next 7 Days)'),
             _buildClasses(user.uid, coursesById, todayOnly: false),
             const SectionHeader(title: 'Upcoming Exams'),
             _buildUpcomingExams(courseIds, coursesById),
@@ -94,51 +94,75 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
     );
   }
 
+  DateTime _combineDateAndStart(DateTime day, String startTime) {
+    final parts = startTime.split(':');
+    final hour = parts.length == 2 ? (int.tryParse(parts[0]) ?? 9) : 9;
+    final minute = parts.length == 2 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    return DateTime(day.year, day.month, day.day, hour, minute);
+  }
+
+  bool _occursOnDay(RoutineModel r, DateTime day) {
+    if (r.date != null) {
+      return r.date!.year == day.year &&
+          r.date!.month == day.month &&
+          r.date!.day == day.day;
+    }
+    return r.dayOfWeek == day.weekday;
+  }
+
   Widget _buildClasses(
     String teacherUid,
     Map<String, CourseModel> coursesById, {
     required bool todayOnly,
   }) {
     return StreamBuilder<List<RoutineModel>>(
-      stream: _routineService.watchPublishedRoutines(),
+      stream: _routineService.watchTeacherPublishedRoutines(teacherUid),
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
           return const LoadingView();
         }
+        if (snap.hasError) {
+          return ErrorState(
+            message: 'Could not load classes: ${snap.error}',
+            retry: () => setState(() => _retrySeed++),
+          );
+        }
+
         final now = DateTime.now();
         final todayStart = DateTime(now.year, now.month, now.day);
-        final tomorrowStart = todayStart.add(const Duration(days: 1));
-
-        final mine = (snap.data ?? const <RoutineModel>[]).where(
-          (r) => r.teacherId == teacherUid || coursesById.containsKey(r.courseId),
-        );
+        final routines = snap.data ?? const <RoutineModel>[];
 
         final occurrences = <(RoutineModel, DateTime)>[];
-        for (final r in mine) {
-          final next = r.nextOccurrence(todayStart);
-          if (next == null) continue;
-          final isToday = !next.isBefore(todayStart) && next.isBefore(tomorrowStart);
-          if (todayOnly && isToday) {
-            occurrences.add((r, next));
-          } else if (!todayOnly && !isToday) {
-            occurrences.add((r, next));
+        if (todayOnly) {
+          for (final r in routines) {
+            if (_occursOnDay(r, todayStart)) {
+              occurrences.add((r, _combineDateAndStart(todayStart, r.startTime)));
+            }
+          }
+        } else {
+          for (var offset = 1; offset <= 7; offset++) {
+            final day = todayStart.add(Duration(days: offset));
+            for (final r in routines) {
+              if (_occursOnDay(r, day)) {
+                occurrences.add((r, _combineDateAndStart(day, r.startTime)));
+              }
+            }
           }
         }
         occurrences.sort((a, b) => a.$2.compareTo(b.$2));
-        final items = occurrences.take(5).toList();
 
-        if (items.isEmpty) {
+        if (occurrences.isEmpty) {
           return AppCard(
             child: Text(
               todayOnly
                   ? 'No published classes scheduled for today.'
-                  : 'No other upcoming classes scheduled.',
+                  : 'No published classes in the next 7 days.',
             ),
           );
         }
 
         return Column(
-          children: items.map((entry) {
+          children: occurrences.map((entry) {
             final r = entry.$1;
             final dt = entry.$2;
             final course = coursesById[r.courseId];
@@ -147,7 +171,7 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
               child: EventTile(
                 type: EventTypes.classSession,
                 title: course != null ? '${course.code} — ${course.name}' : 'Class',
-                courseName: 'Room ${r.room} • ${r.startTime}-${r.endTime}',
+                courseName: 'Room ${r.room} • ${r.startTime}–${r.endTime}',
                 dateTime: dt,
               ),
             );

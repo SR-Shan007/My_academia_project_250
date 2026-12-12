@@ -47,3 +47,6 @@
 - **Fix 3 (T1 — Teacher My Courses enrolled students)**:
   - *Decisions*: Root cause was `Provider<UserModel>` living below `MaterialApp` in `AuthGate`, causing `ProviderNotFoundException` on every pushed route (`CourseManageScreen`, etc.). Moved `Provider<UserModel>` above `MaterialApp` in `lib/app.dart`, added loading/error/retry handling and `studentId` sorting (Reg. No., Name, Batch) in `CourseManageScreen`.
   - *Files changed*: `lib/app.dart`, `lib/features/teacher/course_manage_screen.dart`, `PROGRESS.md`.
+- **Fix 4 (T2 — Teacher dashboard classes)**:
+  - *Decisions*: Added `RoutineService.watchTeacherPublishedRoutines(teacherUid)` (`published == true && teacherId == teacherUid`), handled stream errors with `ErrorState` + Retry, and expanded Upcoming Classes to enumerate all occurrences across the next 7 days (Mon=1..Sun=7 + one-off dates).
+  - *Files changed*: `lib/services/routine_service.dart`, `lib/features/teacher/home_tab.dart`, `PROGRESS.md`.
