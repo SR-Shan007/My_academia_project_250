@@ -480,8 +480,8 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
               },
             );
           },
-        ),
-      ),
+        );
+      },
     );
   }
 

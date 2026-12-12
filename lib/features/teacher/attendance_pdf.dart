@@ -71,7 +71,7 @@ class AttendancePdf {
         build: (_) => [
           pw.Text(
             '${course.code} — ${course.name}',
-            style: pw.TextStyle(
+            style: const pw.TextStyle(
               fontSize: 16,
               fontWeight: pw.FontWeight.bold,
             ),
@@ -86,7 +86,7 @@ class AttendancePdf {
           pw.TableHelper.fromTextArray(
             headers: headers,
             data: rows,
-            headerStyle: pw.TextStyle(
+            headerStyle: const pw.TextStyle(
               fontWeight: pw.FontWeight.bold,
               fontSize: 9,
             ),
