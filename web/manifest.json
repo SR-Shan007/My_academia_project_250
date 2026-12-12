@@ -1,6 +1,6 @@
 {
-    "name": "university_cms",
-    "short_name": "university_cms",
+    "name": "My Academia",
+    "short_name": "My Academia",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

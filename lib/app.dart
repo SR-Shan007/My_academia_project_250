@@ -36,7 +36,7 @@ class _AppRoot extends StatelessWidget {
     final userService = context.read<UserService>();
 
     final materialApp = MaterialApp(
-      title: 'University CMS',
+      title: 'My Academia',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       home: const AuthGate(),

@@ -169,7 +169,7 @@ class _ProfileErrorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('University CMS'),
+        title: const Text('My Academia'),
         actions: [
           TextButton.icon(
             onPressed: () async {

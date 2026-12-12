@@ -134,7 +134,7 @@ class _AdminShellState extends State<AdminShell> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('University CMS — Admin Portal'),
+        title: const Text('My Academia — Admin Portal'),
         actions: [
           NotificationBell(
             courseIds: const <String>{},

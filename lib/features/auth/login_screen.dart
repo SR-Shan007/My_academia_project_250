@@ -165,7 +165,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Text(
-                        'University CMS',
+                        'My Academia',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.titleLarge,
                       ),

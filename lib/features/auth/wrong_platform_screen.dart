@@ -62,7 +62,16 @@ class _WrongPlatformScreenState extends State<WrongPlatformScreen> {
                       size: 48,
                       color: colorScheme.primary,
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'My Academia',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
                     Text(
                       widget.message,
                       textAlign: TextAlign.center,
