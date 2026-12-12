@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/constants.dart';
 import 'core/theme.dart';
 import 'features/auth/auth_gate.dart';
 import 'services/auth_service.dart';
@@ -21,7 +22,7 @@ class UniversityCmsApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
-        title: 'University CMS',
+        title: AppInfo.appName,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         home: const AuthGate(),

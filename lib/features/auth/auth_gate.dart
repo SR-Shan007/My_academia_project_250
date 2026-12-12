@@ -1,5 +1,4 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -13,7 +12,7 @@ import '../admin/admin_shell.dart';
 import '../student/student_home.dart';
 import '../teacher/teacher_home.dart';
 import 'login_screen.dart';
-import 'wrong_platform_screen.dart';
+import 'verify_email_screen.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -54,8 +53,17 @@ class _AuthGateState extends State<AuthGate> {
           return const LoginScreen();
         }
 
+        // Check live currentUser in case reload() updated emailVerified.
+        final currentUser = authService.currentUser ?? firebaseUser;
+        if (!currentUser.emailVerified) {
+          return VerifyEmailScreen(
+            email: currentUser.email ?? '',
+            onVerified: () => setState(() => _retrySeed++),
+          );
+        }
+
         return StreamBuilder<UserModel?>(
-          stream: userService.watchUser(firebaseUser.uid),
+          stream: userService.watchUser(currentUser.uid),
           builder: (context, profileSnapshot) {
             if (profileSnapshot.connectionState == ConnectionState.waiting) {
               return const Scaffold(
@@ -91,32 +99,11 @@ class _AuthGateState extends State<AuthGate> {
   Widget _routeForUser(UserModel user) {
     switch (user.role) {
       case AppRoles.admin:
-        if (kIsWeb) {
-          return const AdminShell();
-        }
-        return WrongPlatformScreen(
-          message: 'Use the admin website',
-          email: user.email,
-          role: user.role,
-        );
+        return const AdminShell();
       case AppRoles.teacher:
-        if (kIsWeb && !devPreviewMode) {
-          return WrongPlatformScreen(
-            message: 'Use the mobile app',
-            email: user.email,
-            role: user.role,
-          );
-        }
         return AppUtils.wrapMobilePreview(const TeacherHome());
       case AppRoles.student:
       default:
-        if (kIsWeb && !devPreviewMode) {
-          return WrongPlatformScreen(
-            message: 'Use the mobile app',
-            email: user.email,
-            role: user.role,
-          );
-        }
         return AppUtils.wrapMobilePreview(const StudentHome());
     }
   }
@@ -135,7 +122,7 @@ class _ProfileErrorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('University CMS'),
+        title: const Text(AppInfo.appName),
         actions: [
           TextButton.icon(
             onPressed: () async {

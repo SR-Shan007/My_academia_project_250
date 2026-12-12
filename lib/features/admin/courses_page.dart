@@ -77,7 +77,7 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
                   if (teachers.isEmpty) {
                     AppUtils.showErrorSnackBar(
                       context,
-                      'Promote at least one user to teacher before creating a course.',
+                      'Add at least one teacher account before creating a course.',
                     );
                     return;
                   }
@@ -119,6 +119,7 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
                             DataColumn(label: Text('Name')),
                             DataColumn(label: Text('Credit')),
                             DataColumn(label: Text('Teacher')),
+                            DataColumn(label: Text('Materials')),
                             DataColumn(label: Text('Actions')),
                           ],
                           rows: courses.map((course) {
@@ -132,9 +133,24 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
                                   Text(teacher?.name ?? 'Unassigned'),
                                 ),
                                 DataCell(
+                                  Text('${course.materials.length} links'),
+                                ),
+                                DataCell(
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
+                                      TextButton.icon(
+                                        onPressed: () =>
+                                            ManageMaterialsDialog.show(
+                                          context,
+                                          course: course,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.folder_copy_outlined,
+                                          size: 18,
+                                        ),
+                                        label: const Text('Materials'),
+                                      ),
                                       TextButton.icon(
                                         onPressed: () =>
                                             ManageStudentsDialog.show(

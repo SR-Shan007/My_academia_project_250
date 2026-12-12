@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -9,7 +11,7 @@ import '../../models/user_model.dart';
 class AttendancePdf {
   AttendancePdf._();
 
-  static Future<void> export({
+  static Future<Uint8List> buildBytes({
     required CourseModel course,
     required List<UserModel> students,
     required List<AttendanceModel> sessions,
@@ -22,7 +24,9 @@ class AttendancePdf {
     final headers = <String>[
       'Student',
       'ID',
-      ...sortedSessions.map((s) => s.date.substring(5)), // MM-dd
+      ...sortedSessions.map(
+        (s) => s.date.length >= 10 ? s.date.substring(5) : s.date,
+      ),
       'Present',
     ];
 
@@ -82,9 +86,38 @@ class AttendancePdf {
       ),
     );
 
+    return doc.save();
+  }
+
+  static Future<void> download({
+    required CourseModel course,
+    required List<UserModel> students,
+    required List<AttendanceModel> sessions,
+  }) async {
+    final bytes = await buildBytes(
+      course: course,
+      students: students,
+      sessions: sessions,
+    );
+    await Printing.sharePdf(
+      bytes: bytes,
+      filename: '${course.code}_attendance.pdf',
+    );
+  }
+
+  static Future<void> printSheet({
+    required CourseModel course,
+    required List<UserModel> students,
+    required List<AttendanceModel> sessions,
+  }) async {
+    final bytes = await buildBytes(
+      course: course,
+      students: students,
+      sessions: sessions,
+    );
     await Printing.layoutPdf(
       name: '${course.code}_attendance.pdf',
-      onLayout: (_) async => doc.save(),
+      onLayout: (_) async => bytes,
     );
   }
 }

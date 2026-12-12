@@ -5,15 +5,18 @@ import '../../core/constants.dart';
 import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../models/course_model.dart';
+import '../../models/enrollment_model.dart';
 import '../../services/course_service.dart';
 
 class CourseDetailScreen extends StatefulWidget {
   const CourseDetailScreen({
     super.key,
     required this.courseId,
+    this.enrollment,
   });
 
   final String courseId;
+  final EnrollmentModel? enrollment;
 
   @override
   State<CourseDetailScreen> createState() => _CourseDetailScreenState();
@@ -52,6 +55,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                 );
               }
 
+              final grade = widget.enrollment?.grade;
+              final remarks = widget.enrollment?.remarks;
+
               return ListView(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
@@ -67,13 +73,30 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
+                        const SizedBox(height: AppSpacing.md),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            Chip(
+                              avatar: const Icon(Icons.grade_outlined, size: 18),
+                              label: Text(
+                                grade != null
+                                    ? 'Result / Grade: $grade'
+                                    : 'Result / Grade: Pending',
+                              ),
+                            ),
+                            if (remarks != null && remarks.isNotEmpty)
+                              Chip(label: Text(remarks)),
+                          ],
+                        ),
                         if (course.classroomCode.isNotEmpty) ...[
                           const SizedBox(height: AppSpacing.md),
                           Row(
                             children: [
                               Expanded(
                                 child: Text(
-                                  'Classroom code: ${course.classroomCode}',
+                                  'Google Classroom code: ${course.classroomCode}',
                                   style: theme.textTheme.bodyMedium,
                                 ),
                               ),

@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'constants.dart';
@@ -63,7 +64,7 @@ class AppTheme {
         foregroundColor: colorScheme.onSurface,
         titleTextStyle: TextStyle(
           fontSize: 22,
-          fontWeight: FontWeight.w600,
+          fontWeight: ui.FontWeight.w600,
           color: colorScheme.onSurface,
         ),
       ),

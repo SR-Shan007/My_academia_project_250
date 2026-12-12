@@ -51,10 +51,14 @@ service cloud.firestore {
       // Any signed-in user can view courses.
       allow read: if isSignedIn();
 
-      // Only admins can create or delete courses.
-      allow create, delete: if isAdmin();
+      // Admins can create any course; teachers can manually add courses assigned to themselves.
+      allow create: if isAdmin()
+        || (isTeacher() && request.resource.data.teacherId == request.auth.uid);
 
-      // Admins can update any course field; assigned teachers can update only materials, classroomCode, and resultUrl.
+      // Only admins can delete courses.
+      allow delete: if isAdmin();
+
+      // Admins can update any course field; assigned teachers can update materials, classroomCode, and resultUrl.
       allow update: if isAdmin()
         || (isTeacher()
           && resource.data.teacherId == request.auth.uid
@@ -69,8 +73,13 @@ service cloud.firestore {
       // Any signed-in user can read enrollments.
       allow read: if isSignedIn();
 
-      // Only admins can enroll or unenroll students.
-      allow write: if isAdmin();
+      // Admins can manage all enrollments; teachers can enroll/grade/remove students for courses they teach.
+      allow create: if isAdmin() || teachesCourse(request.resource.data.courseId);
+      allow update: if isAdmin()
+        || (teachesCourse(resource.data.courseId)
+          && request.resource.data.courseId == resource.data.courseId
+          && request.resource.data.studentId == resource.data.studentId);
+      allow delete: if isAdmin() || teachesCourse(resource.data.courseId);
     }
 
     match /events/{eventId} {

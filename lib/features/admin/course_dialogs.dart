@@ -82,7 +82,7 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
     if (_teacherId == null) {
       AppUtils.showErrorSnackBar(
         context,
-        'Assign a teacher first (promote a user to teacher in Users).',
+        'Add or assign a teacher account first.',
       );
       return;
     }
@@ -225,6 +225,268 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
   }
 }
 
+class ManageMaterialsDialog extends StatefulWidget {
+  const ManageMaterialsDialog({
+    super.key,
+    required this.course,
+  });
+
+  final CourseModel course;
+
+  static Future<void> show(
+    BuildContext context, {
+    required CourseModel course,
+  }) {
+    return showDialog<void>(
+      context: context,
+      builder: (_) => ManageMaterialsDialog(course: course),
+    );
+  }
+
+  @override
+  State<ManageMaterialsDialog> createState() => _ManageMaterialsDialogState();
+}
+
+class _ManageMaterialsDialogState extends State<ManageMaterialsDialog> {
+  final _courseService = CourseService();
+  late final TextEditingController _classroomController;
+  late final TextEditingController _resultUrlController;
+  late List<CourseMaterial> _materials;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _classroomController =
+        TextEditingController(text: widget.course.classroomCode);
+    _resultUrlController = TextEditingController(text: widget.course.resultUrl);
+    _materials = List<CourseMaterial>.from(widget.course.materials);
+  }
+
+  @override
+  void dispose() {
+    _classroomController.dispose();
+    _resultUrlController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _showMaterialEditor({int? editIndex}) async {
+    final existing = editIndex != null ? _materials[editIndex] : null;
+    final titleCtrl = TextEditingController(text: existing?.title ?? '');
+    final urlCtrl = TextEditingController(text: existing?.url ?? '');
+    final dialogFormKey = GlobalKey<FormState>();
+    var selectedType = existing?.type ?? MaterialTypes.book;
+
+    final result = await showDialog<CourseMaterial>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(existing == null ? 'Add Material Link' : 'Edit Material'),
+          content: SizedBox(
+            width: 380,
+            child: Form(
+              key: dialogFormKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: titleCtrl,
+                    decoration: const InputDecoration(labelText: 'Title'),
+                    validator: (v) =>
+                        AppUtils.validateRequired(v, label: 'Title'),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedType,
+                    decoration: const InputDecoration(labelText: 'Material Type'),
+                    items: MaterialTypes.all
+                        .map(
+                          (t) => DropdownMenuItem<String>(
+                            value: t,
+                            child: Text(MaterialTypes.label(t)),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setDialogState(() => selectedType = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    controller: urlCtrl,
+                    decoration: const InputDecoration(labelText: 'Link URL'),
+                    validator: (v) => AppUtils.validateUrl(v, label: 'Link URL'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (!dialogFormKey.currentState!.validate()) return;
+                Navigator.of(dialogContext).pop(
+                  CourseMaterial(
+                    title: titleCtrl.text.trim(),
+                    type: selectedType,
+                    url: urlCtrl.text.trim(),
+                  ),
+                );
+              },
+              child: Text(existing == null ? 'Add' : 'Update'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    titleCtrl.dispose();
+    urlCtrl.dispose();
+
+    if (result != null) {
+      setState(() {
+        if (editIndex != null) {
+          _materials[editIndex] = result;
+        } else {
+          _materials.add(result);
+        }
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() => _isSaving = true);
+    try {
+      await _courseService.updateTeacherCourseDetails(
+        courseId: widget.course.id,
+        classroomCode: _classroomController.text,
+        resultUrl: _resultUrlController.text,
+        materials: _materials,
+      );
+      if (mounted) {
+        Navigator.of(context).pop();
+        AppUtils.showSuccessSnackBar(
+          context,
+          'Course materials & links updated.',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        AppUtils.showErrorSnackBar(
+          context,
+          'Could not save course materials.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Course Materials — ${widget.course.code}'),
+      content: SizedBox(
+        width: 500,
+        height: 440,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _classroomController,
+              decoration: const InputDecoration(
+                labelText: 'Google Classroom code',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _resultUrlController,
+              decoration: const InputDecoration(
+                labelText: 'Course Result URL',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Books, Slides & Previous Questions (${_materials.length})',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                TextButton.icon(
+                  onPressed: () => _showMaterialEditor(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add Link'),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Expanded(
+              child: _materials.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.folder_open_outlined,
+                      message:
+                          'No books, lecture slides, or previous questions added yet.',
+                    )
+                  : ListView.builder(
+                      itemCount: _materials.length,
+                      itemBuilder: (context, index) {
+                        final material = _materials[index];
+                        return ListTile(
+                          title: Text(material.title),
+                          subtitle: Text(
+                            '${MaterialTypes.label(material.type)} • ${material.url}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Edit',
+                                icon: const Icon(Icons.edit_outlined, size: 20),
+                                onPressed: () =>
+                                    _showMaterialEditor(editIndex: index),
+                              ),
+                              IconButton(
+                                tooltip: 'Delete',
+                                icon:
+                                    const Icon(Icons.delete_outline, size: 20),
+                                onPressed: () => setState(
+                                  () => _materials.removeAt(index),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        PrimaryButton(
+          label: 'Save Materials',
+          isLoading: _isSaving,
+          expand: false,
+          onPressed: _save,
+        ),
+      ],
+    );
+  }
+}
+
 class ManageStudentsDialog extends StatefulWidget {
   const ManageStudentsDialog({
     super.key,
@@ -283,13 +545,85 @@ class _ManageStudentsDialogState extends State<ManageStudentsDialog> {
     }
   }
 
+  Future<void> _setGrade(
+    UserModel student,
+    EnrollmentModel enrollment,
+  ) async {
+    final gradeCtrl = TextEditingController(text: enrollment.grade ?? '');
+    final remarksCtrl = TextEditingController(text: enrollment.remarks ?? '');
+    var saving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Grade — ${student.name}'),
+          content: SizedBox(
+            width: 340,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: gradeCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Grade / Result (e.g. A+, 3.75)',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  controller: remarksCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Remarks (optional)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed:
+                  saving ? null : () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            PrimaryButton(
+              label: 'Save',
+              isLoading: saving,
+              expand: false,
+              onPressed: () async {
+                setDialogState(() => saving = true);
+                try {
+                  await _courseService.updateEnrollmentResult(
+                    courseId: widget.course.id,
+                    studentId: student.uid,
+                    grade: gradeCtrl.text,
+                    remarks: remarksCtrl.text,
+                  );
+                  if (dialogContext.mounted) {
+                    Navigator.of(dialogContext).pop();
+                  }
+                } finally {
+                  if (dialogContext.mounted) {
+                    setDialogState(() => saving = false);
+                  }
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+
+    gradeCtrl.dispose();
+    remarksCtrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text('Manage Students — ${widget.course.code}'),
       content: SizedBox(
-        width: 440,
-        height: 380,
+        width: 480,
+        height: 400,
         child: widget.students.isEmpty
             ? const EmptyState(
                 icon: Icons.people_outline,
@@ -308,30 +642,48 @@ class _ManageStudentsDialogState extends State<ManageStudentsDialog> {
                     );
                   }
 
-                  final enrolledIds =
-                      (snapshot.data ?? const <EnrollmentModel>[])
-                          .map((e) => e.studentId)
-                          .toSet();
+                  final byStudent = {
+                    for (final e
+                        in snapshot.data ?? const <EnrollmentModel>[])
+                      e.studentId: e,
+                  };
 
                   return ListView.builder(
                     itemCount: widget.students.length,
                     itemBuilder: (context, index) {
                       final student = widget.students[index];
-                      final isEnrolled = enrolledIds.contains(student.uid);
+                      final enrollment = byStudent[student.uid];
+                      final isEnrolled = enrollment != null;
                       final isBusy = _busyStudentIds.contains(student.uid);
 
-                      return CheckboxListTile(
+                      return ListTile(
+                        leading: Checkbox(
+                          value: isEnrolled,
+                          onChanged: isBusy
+                              ? null
+                              : (value) =>
+                                  _toggleEnrollment(student, value ?? false),
+                        ),
                         title: Text(student.name),
                         subtitle: Text(
-                          student.studentId != null
-                              ? '${student.studentId} • ${student.email}'
-                              : student.email,
+                          [
+                            if (student.studentId != null) student.studentId!,
+                            student.email,
+                            if (isEnrolled && enrollment.grade != null)
+                              'Grade: ${enrollment.grade}',
+                          ].join(' • '),
                         ),
-                        value: isEnrolled,
-                        onChanged: isBusy
-                            ? null
-                            : (value) =>
-                                _toggleEnrollment(student, value ?? false),
+                        trailing: isEnrolled
+                            ? TextButton(
+                                onPressed: () =>
+                                    _setGrade(student, enrollment),
+                                child: Text(
+                                  enrollment.grade != null
+                                      ? 'Edit Grade'
+                                      : 'Set Grade',
+                                ),
+                              )
+                            : null,
                       );
                     },
                   );

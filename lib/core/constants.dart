@@ -1,6 +1,13 @@
 /// Development flag: allows previewing Student/Teacher mobile UI in Chrome.
-/// MUST be set back to false before production release / hosting deploy.
+/// When true, mobile views are centered in a phone-sized column on wide screens.
 const bool devPreviewMode = true;
+
+class AppInfo {
+  AppInfo._();
+
+  static const String appName = 'Academia Management Automation';
+  static const String shortName = 'Academia';
+}
 
 class AppCollections {
   AppCollections._();
@@ -61,9 +68,9 @@ class MaterialTypes {
       case book:
         return 'Books';
       case slide:
-        return 'Slides';
+        return 'Lecture Slides';
       case question:
-        return 'Previous Questions';
+        return "Previous Year's Questions";
       default:
         return 'Resources';
     }

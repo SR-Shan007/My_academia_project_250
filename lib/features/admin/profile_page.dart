@@ -52,6 +52,14 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
   }
 
   Future<void> _signOut() async {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'Log out',
+      message: 'Are you sure you want to log out of the admin system?',
+      confirmLabel: 'Log out',
+    );
+    if (!confirmed || !mounted) return;
+
     setState(() => _isSigningOut = true);
     try {
       await context.read<AuthService>().signOut();
@@ -71,7 +79,7 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
 
     return SingleChildScrollView(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 540),
+        constraints: const BoxConstraints(maxWidth: 560),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -88,7 +96,30 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Chip(label: Text('Role: ${user.role}')),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      Chip(label: Text('Role: ${user.role}')),
+                      const Chip(
+                        avatar: Icon(Icons.verified_outlined, size: 16),
+                        label: Text('Email Verified'),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: AppSpacing.xl),
+                  Text(
+                    'Personal Information',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text('Designation: ${user.designation ?? "System Administrator"}'),
+                  if (user.department != null)
+                    Text('Department: ${user.department}'),
+                  if (user.phone != null) Text('Phone: ${user.phone}'),
+                  Text('Joined: ${AppUtils.formatDate(user.createdAt)}'),
                   const SizedBox(height: AppSpacing.lg),
                   PrimaryButton(
                     label: 'Log out',
@@ -121,7 +152,7 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          'Shown in the Student Profile "View result" button.',
+                          'Shown in the Student Profile "View Result" option and Teacher Results section.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

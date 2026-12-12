@@ -53,8 +53,9 @@ class CourseService {
     };
   }
 
-  Future<void> createCourse(CourseModel course) async {
-    await _courses.add(course.toMap());
+  Future<String> createCourse(CourseModel course) async {
+    final ref = await _courses.add(course.toMap());
+    return ref.id;
   }
 
   Future<void> updateCourse(CourseModel course) async {
@@ -65,7 +66,7 @@ class CourseService {
     await _courses.doc(courseId).delete();
   }
 
-  /// Updates only the fields a teacher is allowed to edit per Firestore rules.
+  /// Updates course materials, classroom code, and result URL.
   Future<void> updateTeacherCourseDetails({
     required String courseId,
     required String classroomCode,
@@ -76,6 +77,16 @@ class CourseService {
       'classroomCode': classroomCode.trim(),
       'resultUrl': resultUrl.trim(),
       'materials': materials.map((m) => m.toMap()).toList(),
+    });
+  }
+
+  /// Updates only the result URL for a course.
+  Future<void> updateCourseResultUrl({
+    required String courseId,
+    required String resultUrl,
+  }) async {
+    await _courses.doc(courseId).update({
+      'resultUrl': resultUrl.trim(),
     });
   }
 
@@ -104,14 +115,39 @@ class CourseService {
   Future<void> enrollStudent({
     required String courseId,
     required String studentId,
+    String? grade,
+    String? remarks,
   }) async {
     final id = EnrollmentModel.docId(courseId, studentId);
     final enrollment = EnrollmentModel(
       id: id,
       studentId: studentId,
       courseId: courseId,
+      grade: grade,
+      remarks: remarks,
     );
     await _enrollments.doc(id).set(enrollment.toMap());
+  }
+
+  Future<void> updateEnrollmentResult({
+    required String courseId,
+    required String studentId,
+    String? grade,
+    String? remarks,
+  }) async {
+    final id = EnrollmentModel.docId(courseId, studentId);
+    final trimmedGrade = (grade ?? '').trim();
+    final trimmedRemarks = (remarks ?? '').trim();
+    await _enrollments.doc(id).set(
+      {
+        'studentId': studentId.trim(),
+        'courseId': courseId.trim(),
+        'grade': trimmedGrade.isEmpty ? FieldValue.delete() : trimmedGrade,
+        'remarks':
+            trimmedRemarks.isEmpty ? FieldValue.delete() : trimmedRemarks,
+      },
+      SetOptions(merge: true),
+    );
   }
 
   Future<void> unenrollStudent({

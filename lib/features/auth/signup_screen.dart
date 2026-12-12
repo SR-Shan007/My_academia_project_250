@@ -19,6 +19,8 @@ class _SignupScreenState extends State<SignupScreen> {
   final _emailController = TextEditingController();
   final _studentIdController = TextEditingController();
   final _departmentController = TextEditingController();
+  final _batchController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
@@ -31,6 +33,8 @@ class _SignupScreenState extends State<SignupScreen> {
     _emailController.dispose();
     _studentIdController.dispose();
     _departmentController.dispose();
+    _batchController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -47,9 +51,17 @@ class _SignupScreenState extends State<SignupScreen> {
             password: _passwordController.text,
             studentId: _studentIdController.text,
             department: _departmentController.text,
+            batch: _batchController.text,
+            phone: _phoneController.text,
           );
-      if (mounted && Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
+      if (mounted) {
+        AppUtils.showSuccessSnackBar(
+          context,
+          'Account created! Please check your email to verify your address.',
+        );
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
       }
     } on AuthException catch (e) {
       if (mounted) AppUtils.showErrorSnackBar(context, e.message);
@@ -77,7 +89,7 @@ class _SignupScreenState extends State<SignupScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: 440),
               child: AppCard(
                 padding: const EdgeInsets.all(AppSpacing.xl),
                 child: Form(
@@ -92,8 +104,8 @@ class _SignupScreenState extends State<SignupScreen> {
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'New accounts are created with the Student role. '
-                        'An administrator can update roles later.',
+                        'A verification link will be sent to your email address. '
+                        'New accounts start with the Student role.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -131,12 +143,38 @@ class _SignupScreenState extends State<SignupScreen> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _departmentController,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Department',
+                                prefixIcon: Icon(Icons.apartment_outlined),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _batchController,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Batch / Semester',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
                       TextFormField(
-                        controller: _departmentController,
+                        controller: _phoneController,
+                        keyboardType: TextInputType.phone,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'Department (optional)',
-                          prefixIcon: Icon(Icons.apartment_outlined),
+                          labelText: 'Phone (optional)',
+                          prefixIcon: Icon(Icons.phone_outlined),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.md),

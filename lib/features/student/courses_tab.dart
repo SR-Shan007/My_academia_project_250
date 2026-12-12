@@ -39,9 +39,11 @@ class _StudentCoursesTabState extends State<StudentCoursesTab> {
           );
         }
 
-        final enrolledIds =
-            (enrollSnap.data ?? const <EnrollmentModel>[]).map((e) => e.courseId).toSet();
-        if (enrolledIds.isEmpty) {
+        final enrollments = enrollSnap.data ?? const <EnrollmentModel>[];
+        final enrollmentsByCourseId = {
+          for (final e in enrollments) e.courseId: e,
+        };
+        if (enrollmentsByCourseId.isEmpty) {
           return const EmptyState(
             icon: Icons.book_outlined,
             message: 'No courses enrolled yet.',
@@ -62,7 +64,7 @@ class _StudentCoursesTabState extends State<StudentCoursesTab> {
             }
 
             final enrolledCourses = (courseSnap.data ?? const <CourseModel>[])
-                .where((c) => enrolledIds.contains(c.id))
+                .where((c) => enrollmentsByCourseId.containsKey(c.id))
                 .toList();
 
             if (enrolledCourses.isEmpty) {
@@ -72,45 +74,134 @@ class _StudentCoursesTabState extends State<StudentCoursesTab> {
               );
             }
 
-            return ListView.separated(
+            final totalCredits = enrolledCourses.fold<double>(
+              0,
+              (sum, c) => sum + c.credit,
+            );
+            final formattedCredits =
+                totalCredits == totalCredits.truncateToDouble()
+                    ? totalCredits.toInt().toString()
+                    : totalCredits.toStringAsFixed(1);
+
+            return ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              itemCount: enrolledCourses.length,
-              separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
-              itemBuilder: (context, index) {
-                final course = enrolledCourses[index];
-                return AppCard(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => CourseDetailScreen(courseId: course.id),
-                      ),
-                    );
-                  },
+              children: [
+                AppCard(
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              course.name,
-                              style: theme.textTheme.titleMedium,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Enrolled Courses',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              '${course.code} • ${course.formattedCredit} credits',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                          Text(
+                            '${enrolledCourses.length}',
+                            style: theme.textTheme.titleLarge,
+                          ),
+                        ],
                       ),
-                      const Icon(Icons.chevron_right),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            'Total Credits',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            formattedCredits,
+                            style: theme.textTheme.titleLarge,
+                          ),
+                        ],
+                      ),
                     ],
                   ),
-                );
-              },
+                ),
+                const SizedBox(height: AppSpacing.md),
+                ...enrolledCourses.map((course) {
+                  final enrollment = enrollmentsByCourseId[course.id];
+                  final grade = enrollment?.grade;
+                  final remarks = enrollment?.remarks;
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: AppCard(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => CourseDetailScreen(
+                              courseId: course.id,
+                              enrollment: enrollment,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  course.name,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  '${course.code} • ${course.formattedCredit} credits',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                if (remarks != null && remarks.isNotEmpty) ...[
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(
+                                    remarks,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.xs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: grade != null
+                                  ? theme.colorScheme.primaryContainer
+                                  : theme.colorScheme.surfaceContainerHighest,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.chip),
+                            ),
+                            child: Text(
+                              grade != null ? 'Grade: $grade' : 'Pending',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: grade != null
+                                    ? theme.colorScheme.onPrimaryContainer
+                                    : theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
             );
           },
         );

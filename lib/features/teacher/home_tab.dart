@@ -21,6 +21,7 @@ class TeacherHomeTab extends StatefulWidget {
 class _TeacherHomeTabState extends State<TeacherHomeTab> {
   final _courseService = CourseService();
   final _eventService = EventService();
+  String _selectedType = 'all';
   int _retrySeed = 0;
 
   Future<void> _deleteEvent(EventModel event) async {
@@ -46,13 +47,14 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<UserModel>();
+    final theme = Theme.of(context);
 
     return StreamBuilder<List<CourseModel>>(
       key: ValueKey(_retrySeed),
       stream: _courseService.watchTeacherCourses(user.uid),
       builder: (context, courseSnap) {
         if (courseSnap.connectionState == ConnectionState.waiting) {
-          return const LoadingView(message: 'Loading your schedule...');
+          return const LoadingView(message: 'Loading dashboard...');
         }
         if (courseSnap.hasError) {
           return ErrorState(
@@ -65,7 +67,8 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
         if (courses.isEmpty) {
           return const EmptyState(
             icon: Icons.class_outlined,
-            message: 'No courses assigned to you yet.',
+            message:
+                'No courses yet. You can add a course from Attendance Management or contact an admin.',
           );
         }
 
@@ -80,93 +83,186 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
             }
             if (eventSnap.hasError) {
               return ErrorState(
-                message: 'Could not load upcoming events.',
+                message: 'Could not load schedule events.',
                 retry: () => setState(() => _retrySeed++),
               );
             }
 
-            final now = DateTime.now();
-            final startOfToday = DateTime(now.year, now.month, now.day);
-            final upcoming = (eventSnap.data ?? const <EventModel>[])
-                .where((e) => !e.dateTime.isBefore(startOfToday))
+            final allEvents = eventSnap.data ?? const <EventModel>[];
+            final classes = allEvents
+                .where((e) => e.type == EventTypes.classSession)
+                .toList();
+            final exams =
+                allEvents.where((e) => e.type == EventTypes.exam).toList();
+            final assignments = allEvents
+                .where((e) => e.type == EventTypes.assignment)
                 .toList();
 
-            return Column(
+            return ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                  ),
-                  child: PrimaryButton(
-                    label: 'Add event',
-                    icon: Icons.add,
-                    onPressed: () => EventFormDialog.show(
-                      context,
-                      courses: courses,
-                      createdBy: user.uid,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: upcoming.isEmpty
-                      ? const EmptyState(
-                          icon: Icons.event_note_outlined,
-                          message: 'No upcoming events scheduled.',
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          itemCount: upcoming.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: AppSpacing.sm),
-                          itemBuilder: (context, index) {
-                            final event = upcoming[index];
-                            final course = coursesById[event.courseId];
-                            final courseLabel = course != null
-                                ? '${course.code} • ${course.name}'
-                                : 'Course';
-
-                            return EventTile(
-                              type: event.type,
-                              title: event.title,
-                              courseName: courseLabel,
-                              dateTime: event.dateTime,
-                              note: event.note,
-                              trailing: PopupMenuButton<String>(
-                                onSelected: (action) {
-                                  if (action == 'edit') {
-                                    EventFormDialog.show(
-                                      context,
-                                      courses: courses,
-                                      createdBy: user.uid,
-                                      existing: event,
-                                    );
-                                  } else if (action == 'delete') {
-                                    _deleteEvent(event);
-                                  }
-                                },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(
-                                    value: 'edit',
-                                    child: Text('Edit'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text('Delete'),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Welcome, ${user.name}',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        '${courses.length} courses • '
+                        '${classes.length} classes • '
+                        '${exams.length} exams • '
+                        '${assignments.length} assignments',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(height: AppSpacing.md),
+                PrimaryButton(
+                  label: 'Add Class / Exam / Assignment',
+                  icon: Icons.add,
+                  onPressed: () => EventFormDialog.show(
+                    context,
+                    courses: courses,
+                    createdBy: user.uid,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      ChoiceChip(
+                        label: const Text('All'),
+                        selected: _selectedType == 'all',
+                        onSelected: (_) =>
+                            setState(() => _selectedType = 'all'),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      ChoiceChip(
+                        label: Text('Classes (${classes.length})'),
+                        selected: _selectedType == EventTypes.classSession,
+                        onSelected: (_) => setState(
+                          () => _selectedType = EventTypes.classSession,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      ChoiceChip(
+                        label: Text('Exams (${exams.length})'),
+                        selected: _selectedType == EventTypes.exam,
+                        onSelected: (_) =>
+                            setState(() => _selectedType = EventTypes.exam),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      ChoiceChip(
+                        label: Text('Assignments (${assignments.length})'),
+                        selected: _selectedType == EventTypes.assignment,
+                        onSelected: (_) => setState(
+                          () => _selectedType = EventTypes.assignment,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_selectedType == 'all' ||
+                    _selectedType == EventTypes.classSession) ...[
+                  const SectionHeader(title: 'Class Information'),
+                  ..._buildGroup(
+                    classes,
+                    courses,
+                    coursesById,
+                    user.uid,
+                    emptyMessage: 'No class schedules added yet.',
+                  ),
+                ],
+                if (_selectedType == 'all' ||
+                    _selectedType == EventTypes.exam) ...[
+                  const SectionHeader(title: 'Examination Information'),
+                  ..._buildGroup(
+                    exams,
+                    courses,
+                    coursesById,
+                    user.uid,
+                    emptyMessage: 'No examination schedules added yet.',
+                  ),
+                ],
+                if (_selectedType == 'all' ||
+                    _selectedType == EventTypes.assignment) ...[
+                  const SectionHeader(title: 'Assignment Information'),
+                  ..._buildGroup(
+                    assignments,
+                    courses,
+                    coursesById,
+                    user.uid,
+                    emptyMessage: 'No assignments added yet.',
+                  ),
+                ],
               ],
             );
           },
         );
       },
     );
+  }
+
+  List<Widget> _buildGroup(
+    List<EventModel> events,
+    List<CourseModel> courses,
+    Map<String, CourseModel> coursesById,
+    String teacherUid, {
+    required String emptyMessage,
+  }) {
+    if (events.isEmpty) {
+      return [
+        AppCard(
+          child: Text(
+            emptyMessage,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+        ),
+      ];
+    }
+
+    return events.map((event) {
+      final course = coursesById[event.courseId];
+      final courseLabel =
+          course != null ? '${course.code} • ${course.name}' : 'Course';
+
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: EventTile(
+          type: event.type,
+          title: event.title,
+          courseName: courseLabel,
+          dateTime: event.dateTime,
+          note: event.note,
+          trailing: PopupMenuButton<String>(
+            onSelected: (action) {
+              if (action == 'edit') {
+                EventFormDialog.show(
+                  context,
+                  courses: courses,
+                  createdBy: teacherUid,
+                  existing: event,
+                );
+              } else if (action == 'delete') {
+                _deleteEvent(event);
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'edit', child: Text('Edit')),
+              PopupMenuItem(value: 'delete', child: Text('Delete')),
+            ],
+          ),
+        ),
+      );
+    }).toList();
   }
 }
