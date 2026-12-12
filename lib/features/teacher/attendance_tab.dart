@@ -835,8 +835,8 @@ class _AttendanceBox extends StatelessWidget {
         ),
       _ => (
           '-',
-          Colors.grey.withAlpha(25),
-          Colors.grey.shade600,
+          AppColors.neutralGrey.withAlpha(25),
+          AppColors.neutralGrey,
         ),
     };
 

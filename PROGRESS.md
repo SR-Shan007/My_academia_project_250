@@ -110,3 +110,11 @@
 - **UI 9 (Accessibility and polish)**:
   - *Decisions*: Set `web/manifest.json` `theme_color` and `background_color` to `#3F51B5`; added `AppUtils.formatDayMonth` (`EEE, d MMM`) and `AppUtils.formatTimeRange` (`h:mm a`); added `Semantics` unread count label on `NotificationBell` and tabular figures + 2-line label ellipsis on `StatCard` for text scaling up to 1.3x.
   - *Files changed*: `web/manifest.json`, `lib/core/utils.dart`, `lib/core/widgets/notifications_screen.dart`, `lib/core/widgets/stat_card.dart`, `PROGRESS.md`.
+- **UI 10 (Final audit)**:
+  - *Decisions*: Audited `lib/features/` for hard-coded semantic/neutral colors (`Colors.grey`, `Colors.red`, `Colors.green`), replaced remaining `Colors.grey` in `_AttendanceBox` with `AppColors.neutralGrey`, and documented `## UI Conventions` below.
+  - *Files changed*: `lib/features/teacher/attendance_tab.dart`, `PROGRESS.md`.
+
+## UI Conventions
+- **Tokens (`lib/core/constants.dart`, `lib/core/theme.dart`)**: Seed color `#3F51B5`, light scaffold `#F6F7FB` with white surfaces, dark theme via `AppTheme.dark()` (`ThemeMode.system`). Spacing scale `AppSpacing` (`4/8/12/16/24/32`), radii `AppRadii` (`12` card/input, `20` chip, `28` bottomSheet), semantic colors `AppColors` (`success`, `warning`, `danger`, `info`, `neutralGrey`), and `AppTheme.tabularFigures` for numbers/grades/percentages.
+- **Shared Widgets (`lib/core/widgets/`)**: `AppCard`, `StatCard`, `SectionHeader` (with optional `onSeeAll`), `EventTile` (with `timeChip`), `StatusBadge`, `CategoryChip`, `InfoRow`, `StickyBottomBar`, `SearchField`, `ConfirmDialog`, `LoadingView` / `LoadingView.list()`, `EmptyState` (with `title`, `hint`, `actionLabel`), and `ErrorState` (logs raw `error:` via `debugPrint`, never shown to users).
+- **Layouts & Interaction**: Mobile Student/Teacher tabs use `IndexedStack` + `SafeArea` + `RefreshIndicator`. Forms use `AutofillGroup`, `textInputAction`, and Material `showTimePicker`. Admin Web uses `NavigationRail` (`>=800px`) / `Drawer` (`<800px`), `maxWidth: 1200`, responsive `4/2/1` dashboard stat grid, `PopupMenuButton` row actions, `"Show more"` table pagination, and destructive `ConfirmDialog`s.
