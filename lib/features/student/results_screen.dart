@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/grading.dart';
+import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../models/course_model.dart';
@@ -185,7 +186,9 @@ class _StudentResultsScreenState extends State<StudentResultsScreen> {
               if (results.isEmpty) {
                 return const EmptyState(
                   icon: Icons.grade_outlined,
-                  message: 'No published results yet.',
+                  title: 'No published results yet',
+                  message:
+                      'Your grades will appear here once your teachers submit and the admin publishes them.',
                 );
               }
 
@@ -223,10 +226,26 @@ class _StudentResultsScreenState extends State<StudentResultsScreen> {
                       return ListView(
                         padding: const EdgeInsets.all(AppSpacing.lg),
                         children: [
-                          StatCard(
-                            label: 'Cumulative GPA (CGPA)',
-                            value: cgpa.toStringAsFixed(2),
-                            icon: Icons.school_outlined,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: StatCard(
+                                  label: 'CGPA',
+                                  value: cgpa.toStringAsFixed(2),
+                                  icon: Icons.school_outlined,
+                                  color: AppColors.seed,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: StatCard(
+                                  label: 'Courses',
+                                  value: '${results.length}',
+                                  icon: Icons.menu_book_outlined,
+                                  color: AppColors.info,
+                                ),
+                              ),
+                            ],
                           ),
                           ...grouped.entries.map((entry) {
                             final semName =

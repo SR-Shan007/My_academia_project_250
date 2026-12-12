@@ -6,6 +6,7 @@ import '../../models/user_model.dart';
 import '../../services/result_service.dart';
 import '../constants.dart';
 import '../grading.dart';
+import '../theme.dart';
 import '../utils.dart';
 import 'app_card.dart';
 import 'confirm_dialog.dart';
@@ -13,6 +14,7 @@ import 'empty_state.dart';
 import 'error_state.dart';
 import 'loading_view.dart';
 import 'status_badge.dart';
+import 'sticky_bottom_bar.dart';
 
 /// Shared marks-entry table used by both Teacher and Admin result screens.
 class ResultEntryTable extends StatefulWidget {
@@ -454,7 +456,11 @@ class _ResultEntryTableState extends State<ResultEntryTable> {
                                 finalExam: _parseOpt(ctrl.fin),
                               );
 
-                              return Padding(
+                              return Container(
+                                color: editable
+                                    ? null
+                                    : colorScheme.surfaceContainerHighest
+                                        .withAlpha(70),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: AppSpacing.md,
                                   vertical: AppSpacing.sm,
@@ -468,8 +474,15 @@ class _ResultEntryTableState extends State<ResultEntryTable> {
                                           width: 110,
                                           child: Text(
                                             student.studentId ?? '-',
-                                            style: const TextStyle(
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
                                               fontWeight: FontWeight.w500,
+                                              fontFeatures:
+                                                  AppTheme.tabularFigures,
+                                              color: editable
+                                                  ? null
+                                                  : colorScheme
+                                                      .onSurfaceVariant,
                                             ),
                                           ),
                                         ),
@@ -478,6 +491,12 @@ class _ResultEntryTableState extends State<ResultEntryTable> {
                                           child: Text(
                                             student.name,
                                             overflow: TextOverflow.ellipsis,
+                                            style: editable
+                                                ? null
+                                                : TextStyle(
+                                                    color: colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
                                           ),
                                         ),
                                         _MarkField(
@@ -512,15 +531,21 @@ class _ResultEntryTableState extends State<ResultEntryTable> {
                                           width: 64,
                                           child: Text(
                                             live.total.toStringAsFixed(1),
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w600,
+                                            textAlign: TextAlign.right,
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              fontFeatures:
+                                                  AppTheme.tabularFigures,
                                             ),
                                           ),
                                         ),
+                                        const SizedBox(width: 8),
                                         SizedBox(
-                                          width: 92,
-                                          child: Text(
-                                            '${live.grade} (${live.gradePoint.toStringAsFixed(2)})',
+                                          width: 84,
+                                          child: _GradeChip(
+                                            grade: live.grade,
+                                            gradePoint: live.gradePoint,
                                           ),
                                         ),
                                         Expanded(
@@ -563,8 +588,7 @@ class _ResultEntryTableState extends State<ResultEntryTable> {
             ),
             const SizedBox(height: AppSpacing.md),
             // Sticky bottom bar (always visible outside scrolling table)
-            Container(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
+            StickyBottomBar(
               child: widget.isAdmin
                   ? Row(
                       children: [
@@ -707,6 +731,47 @@ class _HeaderRow extends StatelessWidget {
   }
 }
 
+class _GradeChip extends StatelessWidget {
+  const _GradeChip({
+    required this.grade,
+    required this.gradePoint,
+  });
+
+  final String grade;
+  final double gradePoint;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (grade) {
+      'A+' || 'A' || 'A-' => AppColors.success,
+      'B+' || 'B' || 'B-' => AppColors.info,
+      'C+' || 'C' => AppColors.warning,
+      'D' => AppColors.warning,
+      _ => AppColors.danger,
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: color.withAlpha(22),
+        borderRadius: BorderRadius.circular(AppRadii.chip),
+      ),
+      child: Text(
+        '$grade (${gradePoint.toStringAsFixed(2)})',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+              fontFeatures: AppTheme.tabularFigures,
+            ),
+      ),
+    );
+  }
+}
+
 class _MarkField extends StatelessWidget {
   const _MarkField({
     required this.controller,
@@ -725,6 +790,10 @@ class _MarkField extends StatelessWidget {
       child: TextField(
         controller: controller,
         enabled: enabled,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontFeatures: AppTheme.tabularFigures,
+            ),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: const InputDecoration(
           isDense: true,

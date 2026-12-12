@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/grading.dart';
+import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../models/attendance_model.dart';
@@ -420,43 +421,7 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                                 icon: const Icon(Icons.done_all, size: 16),
                                 label: const Text('Mark all present'),
                               ),
-                              FilledButton.icon(
-                                onPressed: (_isSaving || students.isEmpty)
-                                    ? null
-                                    : () => _save(
-                                          selectedCourse,
-                                          students,
-                                          user.uid,
-                                        ),
-                                icon: const Icon(Icons.save_outlined, size: 16),
-                                label: Text(_isSaving ? 'Saving...' : 'Save'),
-                              ),
-                              OutlinedButton.icon(
-                                onPressed: _isExporting
-                                    ? null
-                                    : () => _downloadPdf(
-                                          selectedCourse,
-                                          students,
-                                          visibleSessions,
-                                        ),
-                                icon: const Icon(
-                                  Icons.download_outlined,
-                                  size: 16,
-                                ),
-                                label: const Text('Download PDF'),
-                              ),
-                              OutlinedButton.icon(
-                                onPressed: _isExporting
-                                    ? null
-                                    : () => _printPdf(
-                                          selectedCourse,
-                                          students,
-                                          visibleSessions,
-                                        ),
-                                icon:
-                                    const Icon(Icons.print_outlined, size: 16),
-                                label: const Text('Print'),
-                              ),
+                              const _AttendanceLegend(),
                             ],
                           ),
                           const SizedBox(height: AppSpacing.sm),
@@ -474,6 +439,60 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                                     sessionByDate: sessionByDate,
                                     allSessions: allSessions,
                                   ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          StickyBottomBar(
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: FilledButton.icon(
+                                    onPressed: (_isSaving || students.isEmpty)
+                                        ? null
+                                        : () => _save(
+                                              selectedCourse,
+                                              students,
+                                              user.uid,
+                                            ),
+                                    icon: const Icon(
+                                      Icons.save_outlined,
+                                      size: 16,
+                                    ),
+                                    label:
+                                        Text(_isSaving ? 'Saving...' : 'Save'),
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                OutlinedButton.icon(
+                                  onPressed: _isExporting
+                                      ? null
+                                      : () => _downloadPdf(
+                                            selectedCourse,
+                                            students,
+                                            visibleSessions,
+                                          ),
+                                  icon: const Icon(
+                                    Icons.download_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text('PDF'),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                OutlinedButton.icon(
+                                  onPressed: _isExporting
+                                      ? null
+                                      : () => _printPdf(
+                                            selectedCourse,
+                                            students,
+                                            visibleSessions,
+                                          ),
+                                  icon: const Icon(
+                                    Icons.print_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Print'),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -581,6 +600,7 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   fontWeight: FontWeight.w600,
+                                  fontFeatures: AppTheme.tabularFigures,
                                 ),
                               ),
                             ),
@@ -720,7 +740,13 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                                       '${pct.toStringAsFixed(0)}%',
                                       style:
                                           theme.textTheme.bodySmall?.copyWith(
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: AppTheme.tabularFigures,
+                                        color: pct >= 75
+                                            ? AppColors.success
+                                            : (pct >= 60
+                                                ? AppColors.warning
+                                                : AppColors.danger),
                                       ),
                                     ),
                                   ),
@@ -738,6 +764,42 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AttendanceLegend extends StatelessWidget {
+  const _AttendanceLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+        );
+    return Wrap(
+      spacing: AppSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _dot(const Color(0xFF2E7D32), 'P: Present', style),
+        _dot(const Color(0xFFC62828), 'A: Absent', style),
+        _dot(const Color(0xFFEF6C00), 'L: Leave', style),
+      ],
+    );
+  }
+
+  Widget _dot(Color color, String label, TextStyle? style) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(label, style: style),
+      ],
     );
   }
 }

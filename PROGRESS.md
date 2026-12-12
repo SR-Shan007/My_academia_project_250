@@ -101,3 +101,6 @@
 - **UI 6 (Auth screens)**:
   - *Decisions*: Added `AutofillGroup`, `autofillHints`, and smooth `AnimatedSwitcher` header transitions to `LoginScreen`; added password strength helper text and visibility tooltip to `SignupScreen`; added a 30-second resend cooldown timer to `VerifyEmailScreen`.
   - *Files changed*: `lib/features/auth/login_screen.dart`, `lib/features/auth/signup_screen.dart`, `lib/features/auth/verify_email_screen.dart`, `PROGRESS.md`.
+- **UI 7 (Results, attendance and tables)**:
+  - *Decisions*: Applied `AppTheme.tabularFigures` and center/right alignment to `ResultEntryTable`, muted read-only rows, added colored `_GradeChip`, and moved actions into `StickyBottomBar`. Added `StatCard` CGPA/Courses summary row to `StudentResultsScreen`. Added P/A/L legend, `StickyBottomBar` for Save/PDF/Print, and color-scaled tabular `%` (`>=75` green, `60–74` amber, `<60` red) to `TeacherAttendanceTab`.
+  - *Files changed*: `lib/core/widgets/result_entry_table.dart`, `lib/features/student/results_screen.dart`, `lib/features/teacher/attendance_tab.dart`, `PROGRESS.md`.
