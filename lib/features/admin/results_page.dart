@@ -43,7 +43,8 @@ class _AdminResultsPageState extends State<AdminResultsPage> {
         builder: (context, courseSnap) {
           if (courseSnap.hasError) {
             return ErrorState(
-              message: 'Could not load courses: ${courseSnap.error}',
+              message: 'Could not load courses. Please try again.',
+              error: courseSnap.error,
             );
           }
           final courses = courseSnap.data ?? const <CourseModel>[];
@@ -54,7 +55,8 @@ class _AdminResultsPageState extends State<AdminResultsPage> {
             builder: (context, studentSnap) {
               if (studentSnap.hasError) {
                 return ErrorState(
-                  message: 'Could not load students: ${studentSnap.error}',
+                  message: 'Could not load students. Please try again.',
+                  error: studentSnap.error,
                 );
               }
               final allStudents = studentSnap.data ?? const <UserModel>[];
@@ -177,8 +179,8 @@ class _AdminResultsPageState extends State<AdminResultsPage> {
                 }
                 if (enrollSnap.hasError) {
                   return ErrorState(
-                    message:
-                        'Could not load enrollments: ${enrollSnap.error}',
+                    message: 'Could not load enrollments. Please try again.',
+                    error: enrollSnap.error,
                   );
                 }
                 final enrolledIds = (enrollSnap.data ?? const [])
@@ -261,7 +263,8 @@ class _AdminResultsPageState extends State<AdminResultsPage> {
         }
         if (snapshot.hasError) {
           return ErrorState(
-            message: 'Could not load results: ${snapshot.error}',
+            message: 'Could not load results. Please try again.',
+            error: snapshot.error,
           );
         }
         final all = snapshot.data ?? const <ResultModel>[];

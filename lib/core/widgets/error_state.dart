@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../constants.dart';
@@ -6,14 +7,20 @@ class ErrorState extends StatelessWidget {
   const ErrorState({
     super.key,
     required this.message,
+    this.error,
     this.retry,
   });
 
   final String message;
+  final Object? error;
   final VoidCallback? retry;
 
   @override
   Widget build(BuildContext context) {
+    if (error != null) {
+      debugPrint('ErrorState: $error');
+    }
+
     final theme = Theme.of(context);
     return Center(
       child: Padding(

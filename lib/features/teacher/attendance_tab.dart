@@ -218,7 +218,8 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
         }
         if (courseSnap.hasError) {
           return ErrorState(
-            message: 'Could not load your courses: ${courseSnap.error}',
+            message: 'Could not load your courses. Please try again.',
+            error: courseSnap.error,
             retry: () => setState(() => _retrySeed++),
           );
         }
@@ -246,7 +247,8 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
             }
             if (enrollSnap.hasError) {
               return ErrorState(
-                message: 'Could not load enrollments: ${enrollSnap.error}',
+                message: 'Could not load enrollments. Please try again.',
+                error: enrollSnap.error,
                 retry: () => setState(() => _retrySeed++),
               );
             }
@@ -263,7 +265,8 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                 }
                 if (usersSnap.hasError) {
                   return ErrorState(
-                    message: 'Could not load students: ${usersSnap.error}',
+                    message: 'Could not load students. Please try again.',
+                    error: usersSnap.error,
                     retry: () => setState(() => _retrySeed++),
                   );
                 }
@@ -279,8 +282,8 @@ class _TeacherAttendanceTabState extends State<TeacherAttendanceTab> {
                   builder: (context, historySnap) {
                     if (historySnap.hasError) {
                       return ErrorState(
-                        message:
-                            'Could not load attendance: ${historySnap.error}',
+                        message: 'Could not load attendance. Please try again.',
+                        error: historySnap.error,
                         retry: () => setState(() => _retrySeed++),
                       );
                     }

@@ -102,8 +102,8 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
               }
               if (enrollSnap.hasError) {
                 return ErrorState(
-                  message:
-                      'Could not load course enrollments: ${enrollSnap.error}',
+                  message: 'Could not load course enrollments. Please try again.',
+                  error: enrollSnap.error,
                   retry: () => setState(() => _retrySeed++),
                 );
               }
@@ -122,7 +122,8 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
                   if (studentsSnap.hasError) {
                     return ErrorState(
                       message:
-                          'Could not load student profiles: ${studentsSnap.error}',
+                          'Could not load student profiles. Please try again.',
+                      error: studentsSnap.error,
                       retry: () => setState(() => _retrySeed++),
                     );
                   }

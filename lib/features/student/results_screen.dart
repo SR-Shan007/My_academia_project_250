@@ -46,7 +46,8 @@ class _StudentCourseResultScreenState extends State<StudentCourseResultScreen> {
               }
               if (snap.hasError) {
                 return ErrorState(
-                  message: 'Could not load result: ${snap.error}',
+                  message: 'Could not load this course result. Please try again.',
+                  error: snap.error,
                   retry: () => setState(() => _retrySeed++),
                 );
               }
@@ -174,7 +175,8 @@ class _StudentResultsScreenState extends State<StudentResultsScreen> {
               }
               if (resultSnap.hasError) {
                 return ErrorState(
-                  message: 'Could not load your results: ${resultSnap.error}',
+                  message: 'Could not load your results. Please try again.',
+                  error: resultSnap.error,
                   retry: () => setState(() => _retrySeed++),
                 );
               }

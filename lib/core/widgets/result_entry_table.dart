@@ -323,7 +323,8 @@ class _ResultEntryTableState extends State<ResultEntryTable> {
         }
         if (snap.hasError) {
           return ErrorState(
-            message: 'Could not load results: ${snap.error}',
+            message: 'Could not load results. Please try again.',
+            error: snap.error,
             retry: () => setState(() => _retrySeed++),
           );
         }

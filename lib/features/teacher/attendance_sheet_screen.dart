@@ -83,7 +83,8 @@ class _AttendanceSheetScreenState extends State<AttendanceSheetScreen> {
             }
             if (snapshot.hasError) {
               return ErrorState(
-                message: 'Could not load attendance records: ${snapshot.error}',
+                message: 'Could not load attendance records. Please try again.',
+                error: snapshot.error,
                 retry: () => setState(() => _retrySeed++),
               );
             }

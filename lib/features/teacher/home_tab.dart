@@ -118,7 +118,8 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
         }
         if (snap.hasError) {
           return ErrorState(
-            message: 'Could not load classes: ${snap.error}',
+            message: 'Could not load your classes. Please try again.',
+            error: snap.error,
             retry: () => setState(() => _retrySeed++),
           );
         }

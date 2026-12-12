@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'constants.dart';
+import 'theme.dart';
 
 /// Parsed identity derived from a SUST university email address.
 class SustEmailInfo {
@@ -208,8 +209,26 @@ class AppUtils {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(message),
+          behavior: SnackBarBehavior.floating,
           backgroundColor: Theme.of(context).colorScheme.error,
+          content: Row(
+            children: [
+              Icon(
+                Icons.error_outline,
+                color: Theme.of(context).colorScheme.onError,
+                size: 20,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onError,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
   }
@@ -217,7 +236,28 @@ class AppUtils {
   static void showSuccessSnackBar(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.success,
+          content: Row(
+            children: [
+              const Icon(
+                Icons.check_circle_outline,
+                color: Colors.white,
+                size: 20,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
   }
 
   static String? validateRequired(String? value, {String label = 'Field'}) {
@@ -276,14 +316,16 @@ class AppUtils {
   /// Constrains mobile screens when previewing in a wide Chrome window.
   static Widget wrapMobilePreview(Widget child) {
     if (kIsWeb && devPreviewMode) {
-      return ColoredBox(
-        color: const Color(0xFFF3F4F6),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppLayout.mobilePreviewMaxWidth,
+      return Builder(
+        builder: (context) => ColoredBox(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppLayout.mobilePreviewMaxWidth,
+              ),
+              child: child,
             ),
-            child: child,
           ),
         ),
       );
