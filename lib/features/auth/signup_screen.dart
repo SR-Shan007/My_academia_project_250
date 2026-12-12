@@ -243,10 +243,16 @@ class _SignupScreenState extends State<SignupScreen> {
                           controller: _passwordController,
                           obscureText: _obscurePassword,
                           textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.newPassword],
                           decoration: InputDecoration(
                             labelText: 'Password',
+                            helperText:
+                                'Use at least 6 characters (mix letters & numbers)',
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
+                              tooltip: _obscurePassword
+                                  ? 'Show password'
+                                  : 'Hide password',
                               icon: Icon(
                                 _obscurePassword
                                     ? Icons.visibility_outlined

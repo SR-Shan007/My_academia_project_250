@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
+import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../services/auth_service.dart';
@@ -29,9 +32,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   bool _checking = false;
   bool _resending = false;
   bool _initialized = false;
+  int _cooldownSeconds = 0;
+  Timer? _cooldownTimer;
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _nameCtrl.dispose();
     _deptCtrl.dispose();
     super.dispose();
@@ -48,11 +54,30 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     _deptCtrl.text = auth.pendingDepartment ?? '';
   }
 
+  void _startCooldown() {
+    _cooldownTimer?.cancel();
+    setState(() => _cooldownSeconds = 30);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_cooldownSeconds <= 1) {
+        timer.cancel();
+        setState(() => _cooldownSeconds = 0);
+      } else {
+        setState(() => _cooldownSeconds--);
+      }
+    });
+  }
+
   Future<void> _resend() async {
+    if (_cooldownSeconds > 0 || _resending) return;
     setState(() => _resending = true);
     try {
       await context.read<AuthService>().resendVerificationEmail();
       if (mounted) {
+        _startCooldown();
         AppUtils.showSuccessSnackBar(
           context,
           'Verification email sent. Check your inbox and spam folder.',
@@ -120,6 +145,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     final needsTeacherDept =
         parsed?.isTeacher == true && _deptCtrl.text.trim().isEmpty;
 
+    final resendLabel = _resending
+        ? 'Sending...'
+        : (_cooldownSeconds > 0
+            ? 'Resend in ${_cooldownSeconds}s'
+            : 'Resend verification email');
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Verify Your Email'),
@@ -156,13 +187,13 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                             ? 'Complete Your Profile'
                             : 'Check Your Inbox',
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.titleLarge,
+                        style: theme.textTheme.headlineSmall,
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
                         widget.alreadyVerified
                             ? 'Your email ($email) is verified. Tap below to finish creating your profile.'
-                            : 'We sent a verification link to $email. Verify your email first, then tap "I verified" below.',
+                            : 'We sent a verification link to $email. Open the link in your inbox, then tap "I verified" below.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -172,6 +203,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                         const SizedBox(height: AppSpacing.lg),
                         TextFormField(
                           controller: _nameCtrl,
+                          textInputAction: needsTeacherDept
+                              ? TextInputAction.next
+                              : TextInputAction.done,
                           decoration: const InputDecoration(
                             labelText: 'Full name',
                             prefixIcon: Icon(Icons.person_outline),
@@ -184,6 +218,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                         const SizedBox(height: AppSpacing.md),
                         TextFormField(
                           controller: _deptCtrl,
+                          textInputAction: TextInputAction.done,
                           decoration: const InputDecoration(
                             labelText: 'Department',
                             prefixIcon: Icon(Icons.apartment_outlined),
@@ -204,10 +239,15 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                       if (!widget.alreadyVerified) ...[
                         const SizedBox(height: AppSpacing.md),
                         OutlinedButton.icon(
-                          onPressed: _resending ? null : _resend,
+                          onPressed: (_resending || _cooldownSeconds > 0)
+                              ? null
+                              : _resend,
                           icon: const Icon(Icons.refresh),
                           label: Text(
-                            _resending ? 'Sending...' : 'Resend verification email',
+                            resendLabel,
+                            style: const TextStyle(
+                              fontFeatures: AppTheme.tabularFigures,
+                            ),
                           ),
                         ),
                       ],

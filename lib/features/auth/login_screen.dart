@@ -127,140 +127,154 @@ class _LoginScreenState extends State<LoginScreen> {
               constraints: const BoxConstraints(maxWidth: 420),
               child: AppCard(
                 padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (isMobile) ...[
-                        SegmentedButton<String>(
-                          segments: const [
-                            ButtonSegment<String>(
-                              value: AppRoles.student,
-                              label: Text('Student'),
-                              icon: Icon(Icons.school_outlined),
-                            ),
-                            ButtonSegment<String>(
-                              value: AppRoles.teacher,
-                              label: Text('Teacher'),
-                              icon: Icon(Icons.person_outline),
-                            ),
-                          ],
-                          selected: {_selectedSide},
-                          onSelectionChanged: _isLoading
-                              ? null
-                              : (selection) => _onSideChanged(selection.first),
+                child: AutofillGroup(
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (isMobile) ...[
+                          SegmentedButton<String>(
+                            segments: const [
+                              ButtonSegment<String>(
+                                value: AppRoles.student,
+                                label: Text('Student'),
+                                icon: Icon(Icons.school_outlined),
+                              ),
+                              ButtonSegment<String>(
+                                value: AppRoles.teacher,
+                                label: Text('Teacher'),
+                                icon: Icon(Icons.person_outline),
+                              ),
+                            ],
+                            selected: {_selectedSide},
+                            onSelectionChanged: _isLoading
+                                ? null
+                                : (selection) =>
+                                    _onSideChanged(selection.first),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          child: Column(
+                            key: ValueKey('header_${isMobile}_$_selectedSide'),
+                            children: [
+                              Icon(
+                                isMobile
+                                    ? (_isStudent
+                                        ? Icons.school_outlined
+                                        : Icons.co_present_outlined)
+                                    : Icons.admin_panel_settings_outlined,
+                                size: 44,
+                                color: colorScheme.primary,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                'My Academia',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.headlineSmall,
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                subtitle,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: AppSpacing.lg),
-                      ],
-                      Icon(
-                        isMobile
-                            ? (_isStudent
-                                ? Icons.school_outlined
-                                : Icons.co_present_outlined)
-                            : Icons.admin_panel_settings_outlined,
-                        size: 44,
-                        color: colorScheme.primary,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        'My Academia',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        subtitle,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                        if (widget.noticeMessage != null) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          Container(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            decoration: BoxDecoration(
+                              color: colorScheme.errorContainer,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.card),
+                            ),
+                            child: Text(
+                              widget.noticeMessage!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onErrorContainer,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.xl),
+                        TextFormField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.email],
+                          decoration: InputDecoration(
+                            labelText: emailLabel,
+                            hintText: isMobile
+                                ? SustEmailParser.hintForSide(_selectedSide)
+                                : null,
+                            prefixIcon: const Icon(Icons.email_outlined),
+                          ),
+                          // Login does not validate email suffix; role comes from users/{uid}.
+                          validator: AppUtils.validateEmail,
                         ),
-                      ),
-                      if (widget.noticeMessage != null) ...[
                         const SizedBox(height: AppSpacing.md),
-                        Container(
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          decoration: BoxDecoration(
-                            color: colorScheme.errorContainer,
-                            borderRadius: BorderRadius.circular(AppRadii.card),
-                          ),
-                          child: Text(
-                            widget.noticeMessage!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onErrorContainer,
+                        TextFormField(
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.password],
+                          onFieldSubmitted: (_) => _isLoading ? null : _submit(),
+                          decoration: InputDecoration(
+                            labelText: 'Password',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            suffixIcon: IconButton(
+                              tooltip: _obscurePassword
+                                  ? 'Show password'
+                                  : 'Hide password',
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () {
+                                setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                );
+                              },
                             ),
                           ),
+                          validator: (v) =>
+                              AppUtils.validateRequired(v, label: 'Password'),
                         ),
-                      ],
-                      const SizedBox(height: AppSpacing.xl),
-                      TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: emailLabel,
-                          hintText: isMobile
-                              ? SustEmailParser.hintForSide(_selectedSide)
-                              : null,
-                          prefixIcon: const Icon(Icons.email_outlined),
-                        ),
-                        // Login does not validate email suffix; role comes from users/{uid}.
-                        validator: AppUtils.validateEmail,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => _isLoading ? null : _submit(),
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            tooltip: _obscurePassword
-                                ? 'Show password'
-                                : 'Hide password',
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                            ),
-                            onPressed: () {
-                              setState(
-                                () => _obscurePassword = !_obscurePassword,
-                              );
-                            },
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _isLoading ? null : _openForgotPassword,
+                            child: const Text('Forgot password?'),
                           ),
                         ),
-                        validator: (v) =>
-                            AppUtils.validateRequired(v, label: 'Password'),
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _isLoading ? null : _openForgotPassword,
-                          child: const Text('Forgot password?'),
+                        const SizedBox(height: AppSpacing.sm),
+                        PrimaryButton(
+                          label: isMobile
+                              ? (_isStudent
+                                  ? 'Sign in as Student'
+                                  : 'Sign in as Teacher')
+                              : 'Sign in',
+                          isLoading: _isLoading,
+                          onPressed: _submit,
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      PrimaryButton(
-                        label: isMobile
-                            ? (_isStudent
-                                ? 'Sign in as Student'
-                                : 'Sign in as Teacher')
-                            : 'Sign in',
-                        isLoading: _isLoading,
-                        onPressed: _submit,
-                      ),
-                      if (isMobile) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        TextButton(
-                          onPressed: _isLoading ? null : _openSignup,
-                          child: const Text('Create account'),
-                        ),
+                        if (isMobile) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          TextButton(
+                            onPressed: _isLoading ? null : _openSignup,
+                            child: const Text('Create account'),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),

@@ -98,3 +98,6 @@
 - **UI 5 (Forms & input)**:
   - *Decisions*: Added `AutofillGroup`, `autofillHints`, `textInputAction`, `helperText`, tooltips on visibility toggles, and Enter-to-submit across `ForgotPasswordScreen` and `ChangePasswordScreen`, and added Material `showTimePicker` buttons to `Add Class` / `Add Exam` dialogs.
   - *Files changed*: `lib/features/auth/forgot_password_screen.dart`, `lib/features/auth/change_password_screen.dart`, `lib/features/teacher/course_schedule_dialogs.dart`, `PROGRESS.md`.
+- **UI 6 (Auth screens)**:
+  - *Decisions*: Added `AutofillGroup`, `autofillHints`, and smooth `AnimatedSwitcher` header transitions to `LoginScreen`; added password strength helper text and visibility tooltip to `SignupScreen`; added a 30-second resend cooldown timer to `VerifyEmailScreen`.
+  - *Files changed*: `lib/features/auth/login_screen.dart`, `lib/features/auth/signup_screen.dart`, `lib/features/auth/verify_email_screen.dart`, `PROGRESS.md`.
