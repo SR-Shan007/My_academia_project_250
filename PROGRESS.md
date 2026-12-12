@@ -77,3 +77,6 @@
 - **Fix 3 (Admin results entry & error handling)**:
   - *Decisions*: Verified `AdminResultsPage` reuses `ResultEntryTable` (with the sticky bottom bar, status selector for `draft`/`approved`/`published`, and `Save`) alongside the existing Review & Publish flow, and `firestore.rules` allows `isAdmin()` full read/write on `/results/{resultId}` while restricting students to own `published` results. Added explicit `ErrorState` surfacing for course/student streams in `AdminResultsPage`.
   - *Files changed*: `lib/features/admin/results_page.dart`, `PROGRESS.md`.
+- **Fix 4 (Remove active semester concept — verification)**:
+  - *Decisions*: Verified across `lib/`, `test/`, and `firestore.rules` that `isActive`, `activeSemester`, `Set active`, and `Active Semesters` are completely removed (replaced with `Total Semesters`, all semesters listed in every dropdown).
+  - *Files changed*: `PROGRESS.md`.
