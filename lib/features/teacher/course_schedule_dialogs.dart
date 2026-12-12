@@ -189,8 +189,28 @@ class _TeacherAddClassDialogState extends State<_TeacherAddClassDialog> {
                     child: TextFormField(
                       controller: _startCtrl,
                       enabled: !_isSaving,
-                      decoration:
-                          const InputDecoration(labelText: 'Start (HH:mm)'),
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: 'Start (HH:mm)',
+                        suffixIcon: IconButton(
+                          tooltip: 'Pick start time',
+                          icon: const Icon(Icons.schedule, size: 18),
+                          onPressed: _isSaving
+                              ? null
+                              : () async {
+                                  final picked = await showTimePicker(
+                                    context: context,
+                                    initialTime: AppUtils.parseTimeOfDay(
+                                      _startCtrl.text,
+                                    ),
+                                  );
+                                  if (picked != null) {
+                                    _startCtrl.text =
+                                        AppUtils.formatTimeOfDay(picked);
+                                  }
+                                },
+                        ),
+                      ),
                       validator: (v) =>
                           OverlapChecker.parseMinutes(v ?? '') == null
                               ? 'Use HH:mm'
@@ -202,8 +222,28 @@ class _TeacherAddClassDialogState extends State<_TeacherAddClassDialog> {
                     child: TextFormField(
                       controller: _endCtrl,
                       enabled: !_isSaving,
-                      decoration:
-                          const InputDecoration(labelText: 'End (HH:mm)'),
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: 'End (HH:mm)',
+                        suffixIcon: IconButton(
+                          tooltip: 'Pick end time',
+                          icon: const Icon(Icons.schedule, size: 18),
+                          onPressed: _isSaving
+                              ? null
+                              : () async {
+                                  final picked = await showTimePicker(
+                                    context: context,
+                                    initialTime: AppUtils.parseTimeOfDay(
+                                      _endCtrl.text,
+                                    ),
+                                  );
+                                  if (picked != null) {
+                                    _endCtrl.text =
+                                        AppUtils.formatTimeOfDay(picked);
+                                  }
+                                },
+                        ),
+                      ),
                       validator: (v) => OverlapChecker.isValidRange(
                         _startCtrl.text,
                         v ?? '',
@@ -398,8 +438,28 @@ class _TeacherAddExamDialogState extends State<_TeacherAddExamDialog> {
                     child: TextFormField(
                       controller: _startCtrl,
                       enabled: !_isSaving,
-                      decoration:
-                          const InputDecoration(labelText: 'Start (HH:mm)'),
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: 'Start (HH:mm)',
+                        suffixIcon: IconButton(
+                          tooltip: 'Pick start time',
+                          icon: const Icon(Icons.schedule, size: 18),
+                          onPressed: _isSaving
+                              ? null
+                              : () async {
+                                  final picked = await showTimePicker(
+                                    context: context,
+                                    initialTime: AppUtils.parseTimeOfDay(
+                                      _startCtrl.text,
+                                    ),
+                                  );
+                                  if (picked != null) {
+                                    _startCtrl.text =
+                                        AppUtils.formatTimeOfDay(picked);
+                                  }
+                                },
+                        ),
+                      ),
                       validator: (v) =>
                           OverlapChecker.parseMinutes(v ?? '') == null
                               ? 'Use HH:mm'
@@ -411,8 +471,28 @@ class _TeacherAddExamDialogState extends State<_TeacherAddExamDialog> {
                     child: TextFormField(
                       controller: _endCtrl,
                       enabled: !_isSaving,
-                      decoration:
-                          const InputDecoration(labelText: 'End (HH:mm)'),
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: 'End (HH:mm)',
+                        suffixIcon: IconButton(
+                          tooltip: 'Pick end time',
+                          icon: const Icon(Icons.schedule, size: 18),
+                          onPressed: _isSaving
+                              ? null
+                              : () async {
+                                  final picked = await showTimePicker(
+                                    context: context,
+                                    initialTime: AppUtils.parseTimeOfDay(
+                                      _endCtrl.text,
+                                    ),
+                                  );
+                                  if (picked != null) {
+                                    _endCtrl.text =
+                                        AppUtils.formatTimeOfDay(picked);
+                                  }
+                                },
+                        ),
+                      ),
                       validator: (v) => OverlapChecker.isValidRange(
                         _startCtrl.text,
                         v ?? '',

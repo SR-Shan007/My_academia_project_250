@@ -67,78 +67,90 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               constraints: const BoxConstraints(maxWidth: 420),
               child: AppCard(
                 padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextFormField(
-                        controller: _currentCtrl,
-                        obscureText: _obscure,
-                        decoration: InputDecoration(
-                          labelText: 'Current password',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscure
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                child: AutofillGroup(
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextFormField(
+                          controller: _currentCtrl,
+                          obscureText: _obscure,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.password],
+                          decoration: InputDecoration(
+                            labelText: 'Current password',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            suffixIcon: IconButton(
+                              tooltip:
+                                  _obscure ? 'Show password' : 'Hide password',
+                              icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _obscure = !_obscure),
                             ),
-                            onPressed: () =>
-                                setState(() => _obscure = !_obscure),
+                          ),
+                          validator: (v) => AppUtils.validateRequired(
+                            v,
+                            label: 'Current password',
                           ),
                         ),
-                        validator: (v) => AppUtils.validateRequired(
-                          v,
-                          label: 'Current password',
+                        const SizedBox(height: AppSpacing.md),
+                        TextFormField(
+                          controller: _newCtrl,
+                          obscureText: _obscure,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.newPassword],
+                          decoration: const InputDecoration(
+                            labelText: 'New password',
+                            helperText: 'At least 6 characters',
+                            prefixIcon: Icon(Icons.lock_reset_outlined),
+                          ),
+                          validator: (v) {
+                            final req = AppUtils.validateRequired(
+                              v,
+                              label: 'New password',
+                            );
+                            if (req != null) return req;
+                            if (v!.length < 6) {
+                              return 'Password must be at least 6 characters';
+                            }
+                            if (v == _currentCtrl.text) {
+                              return 'New password must differ from current password';
+                            }
+                            return null;
+                          },
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      TextFormField(
-                        controller: _newCtrl,
-                        obscureText: _obscure,
-                        decoration: const InputDecoration(
-                          labelText: 'New password',
-                          prefixIcon: Icon(Icons.lock_reset_outlined),
+                        const SizedBox(height: AppSpacing.md),
+                        TextFormField(
+                          controller: _confirmCtrl,
+                          obscureText: _obscure,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.newPassword],
+                          onFieldSubmitted: (_) => _isSaving ? null : _submit(),
+                          decoration: const InputDecoration(
+                            labelText: 'Confirm new password',
+                            prefixIcon: Icon(Icons.lock_outline),
+                          ),
+                          validator: (v) {
+                            if (v != _newCtrl.text) {
+                              return 'Passwords do not match';
+                            }
+                            return null;
+                          },
                         ),
-                        validator: (v) {
-                          final req = AppUtils.validateRequired(
-                            v,
-                            label: 'New password',
-                          );
-                          if (req != null) return req;
-                          if (v!.length < 6) {
-                            return 'Password must be at least 6 characters';
-                          }
-                          if (v == _currentCtrl.text) {
-                            return 'New password must differ from current password';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      TextFormField(
-                        controller: _confirmCtrl,
-                        obscureText: _obscure,
-                        decoration: const InputDecoration(
-                          labelText: 'Confirm new password',
-                          prefixIcon: Icon(Icons.lock_outline),
+                        const SizedBox(height: AppSpacing.xl),
+                        PrimaryButton(
+                          label: 'Update password',
+                          isLoading: _isSaving,
+                          onPressed: _submit,
                         ),
-                        validator: (v) {
-                          if (v != _newCtrl.text) {
-                            return 'Passwords do not match';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.xl),
-                      PrimaryButton(
-                        label: 'Update password',
-                        isLoading: _isSaving,
-                        onPressed: _submit,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

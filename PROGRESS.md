@@ -95,3 +95,6 @@
 - **UI 4 (Mobile navigation & layout)**:
   - *Decisions*: Wrapped Student & Teacher `NavigationBar` bodies in `IndexedStack` inside `SafeArea` to preserve tab state; added time-of-day greeting + date header, `RefreshIndicator`, `EventTile` time chips, `EmptyState` inside cards, and 16px/24px vertical rhythm to `StudentHomeTab` and `TeacherHomeTab`.
   - *Files changed*: `lib/core/widgets/event_tile.dart`, `lib/features/student/student_home.dart`, `lib/features/teacher/teacher_home.dart`, `lib/features/student/home_tab.dart`, `lib/features/teacher/home_tab.dart`, `PROGRESS.md`.
+- **UI 5 (Forms & input)**:
+  - *Decisions*: Added `AutofillGroup`, `autofillHints`, `textInputAction`, `helperText`, tooltips on visibility toggles, and Enter-to-submit across `ForgotPasswordScreen` and `ChangePasswordScreen`, and added Material `showTimePicker` buttons to `Add Class` / `Add Exam` dialogs.
+  - *Files changed*: `lib/features/auth/forgot_password_screen.dart`, `lib/features/auth/change_password_screen.dart`, `lib/features/teacher/course_schedule_dialogs.dart`, `PROGRESS.md`.

@@ -98,9 +98,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.email],
+                        onFieldSubmitted: (_) => _isSending ? null : _submit(),
                         decoration: InputDecoration(
                           labelText: emailLabel,
                           hintText: emailHint,
+                          helperText:
+                              'We will send a password reset link to this email.',
                           prefixIcon: const Icon(Icons.email_outlined),
                         ),
                         validator: AppUtils.validateEmail,
