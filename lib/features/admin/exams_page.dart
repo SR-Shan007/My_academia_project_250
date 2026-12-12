@@ -26,6 +26,17 @@ class _AdminExamsPageState extends State<AdminExamsPage> {
   final _semesterService = SemesterService();
 
   int _rowLimit = AppLayout.adminTableRowLimit;
+  late final Stream<List<SemesterModel>> _semestersStream;
+  late final Stream<List<CourseModel>> _coursesStream;
+  late final Stream<List<ExamModel>> _examsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _semestersStream = _semesterService.watchAllSemesters();
+    _coursesStream = _courseService.watchAllCourses();
+    _examsStream = _examService.watchAllExams();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,17 +46,17 @@ class _AdminExamsPageState extends State<AdminExamsPage> {
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: StreamBuilder<List<SemesterModel>>(
-        stream: _semesterService.watchAllSemesters(),
+        stream: _semestersStream,
         builder: (context, semSnap) {
           final semesters = semSnap.data ?? const <SemesterModel>[];
           return StreamBuilder<List<CourseModel>>(
-            stream: _courseService.watchAllCourses(),
+            stream: _coursesStream,
             builder: (context, courseSnap) {
               final courses = courseSnap.data ?? const <CourseModel>[];
               final courseMap = {for (final c in courses) c.id: c};
 
               return StreamBuilder<List<ExamModel>>(
-                stream: _examService.watchAllExams(),
+                stream: _examsStream,
                 builder: (context, examSnap) {
                   if (examSnap.connectionState == ConnectionState.waiting) {
                     return const LoadingView(message: 'Loading exams...');

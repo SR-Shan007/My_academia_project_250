@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
+import '../../core/routine_schedule.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
@@ -120,22 +121,6 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
     );
   }
 
-  DateTime _combineDateAndStart(DateTime day, String startTime) {
-    final parts = startTime.split(':');
-    final hour = parts.length == 2 ? (int.tryParse(parts[0]) ?? 9) : 9;
-    final minute = parts.length == 2 ? (int.tryParse(parts[1]) ?? 0) : 0;
-    return DateTime(day.year, day.month, day.day, hour, minute);
-  }
-
-  bool _occursOnDay(RoutineModel r, DateTime day) {
-    if (r.date != null) {
-      return r.date!.year == day.year &&
-          r.date!.month == day.month &&
-          r.date!.day == day.day;
-    }
-    return r.dayOfWeek == day.weekday;
-  }
-
   Widget _buildClasses(
     String teacherUid,
     Map<String, CourseModel> coursesById, {
@@ -165,24 +150,15 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
             )
             .toList();
 
-        final occurrences = <(RoutineModel, DateTime)>[];
-        if (todayOnly) {
-          for (final r in routines) {
-            if (_occursOnDay(r, todayStart)) {
-              occurrences.add((r, _combineDateAndStart(todayStart, r.startTime)));
-            }
-          }
-        } else {
-          for (var offset = 1; offset <= 7; offset++) {
-            final day = todayStart.add(Duration(days: offset));
-            for (final r in routines) {
-              if (_occursOnDay(r, day)) {
-                occurrences.add((r, _combineDateAndStart(day, r.startTime)));
-              }
-            }
-          }
-        }
-        occurrences.sort((a, b) => a.$2.compareTo(b.$2));
+        final allOccurrences = buildRoutineOccurrences(
+          routines: routines,
+          now: now,
+          daysAhead: todayOnly ? 0 : 7,
+        );
+
+        final occurrences = todayOnly
+            ? allOccurrences.where((o) => o.date == todayStart).toList()
+            : allOccurrences.where((o) => o.date.isAfter(todayStart)).toList();
 
         if (occurrences.isEmpty) {
           return AppCard(
@@ -190,27 +166,74 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
               icon: Icons.school_outlined,
               message: todayOnly
                   ? 'No classes today. Enjoy your day!'
-                  : 'No published classes in the next 7 days.',
+                  : 'No upcoming classes in the next 7 days.',
             ),
           );
         }
 
+        if (todayOnly) {
+          return Column(
+            children: occurrences.map((occ) {
+              final r = occ.routine;
+              final course = coursesById[r.courseId];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                child: EventTile(
+                  type: EventTypes.classSession,
+                  title: course != null
+                      ? '${course.code} — ${course.name}'
+                      : 'Class',
+                  courseName: 'Room ${r.room}',
+                  dateTime: occ.startDateTime,
+                  timeChip: AppUtils.formatTimeRange(r.startTime, r.endTime),
+                ),
+              );
+            }).toList(),
+          );
+        }
+
+        // Group upcoming classes (tomorrow through +7 days) by calendar day.
+        final grouped = <DateTime, List<RoutineOccurrence>>{};
+        for (final occ in occurrences) {
+          grouped.putIfAbsent(occ.date, () => []).add(occ);
+        }
+        final theme = Theme.of(context);
+
         return Column(
-          children: occurrences.map((entry) {
-            final r = entry.$1;
-            final dt = entry.$2;
-            final course = coursesById[r.courseId];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-              child: EventTile(
-                type: EventTypes.classSession,
-                title: course != null
-                    ? '${course.code} — ${course.name}'
-                    : 'Class',
-                courseName: 'Room ${r.room}',
-                dateTime: dt,
-                timeChip: '${r.startTime} - ${r.endTime}',
-              ),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: grouped.entries.map((entry) {
+            final header = formatOccurrenceDayHeader(entry.key, now);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Text(
+                    header,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                ...entry.value.map((occ) {
+                  final r = occ.routine;
+                  final course = coursesById[r.courseId];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                    child: EventTile(
+                      type: EventTypes.classSession,
+                      title: course != null
+                          ? '${course.code} — ${course.name}'
+                          : 'Class',
+                      courseName: 'Room ${r.room}',
+                      dateTime: occ.startDateTime,
+                      timeChip:
+                          AppUtils.formatTimeRange(r.startTime, r.endTime),
+                    ),
+                  );
+                }),
+              ],
             );
           }).toList(),
         );

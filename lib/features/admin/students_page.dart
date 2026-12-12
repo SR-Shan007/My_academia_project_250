@@ -36,6 +36,17 @@ class _AdminStudentsPageState extends State<AdminStudentsPage> {
   String? _batchFilter;
 
   int _rowLimit = AppLayout.adminTableRowLimit;
+  late final Stream<List<SemesterModel>> _semestersStream;
+  late final Stream<List<BatchModel>> _batchesStream;
+  late final Stream<List<UserModel>> _studentsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _semestersStream = _semesterService.watchAllSemesters();
+    _batchesStream = _batchService.watchAllBatches();
+    _studentsStream = _userService.watchUsersByRole(AppRoles.student);
+  }
 
   @override
   void dispose() {
@@ -50,20 +61,20 @@ class _AdminStudentsPageState extends State<AdminStudentsPage> {
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: StreamBuilder<List<SemesterModel>>(
-        stream: _semesterService.watchAllSemesters(),
+        stream: _semestersStream,
         builder: (context, semSnap) {
           final semMap = {
             for (final s in semSnap.data ?? const <SemesterModel>[]) s.id: s.name,
           };
 
           return StreamBuilder<List<BatchModel>>(
-            stream: _batchService.watchAllBatches(),
+            stream: _batchesStream,
             builder: (context, batchSnap) {
               final batches = batchSnap.data ?? const <BatchModel>[];
               final batchToSem = {for (final b in batches) b.batch: b.semesterId};
 
               return StreamBuilder<List<UserModel>>(
-                stream: _userService.watchUsersByRole(AppRoles.student),
+                stream: _studentsStream,
                 builder: (context, snapshot) {
                   final all = snapshot.data ?? const <UserModel>[];
                   final batchOptions = <String>{

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
+import '../../core/routine_schedule.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
@@ -128,22 +129,6 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
     );
   }
 
-  bool _occursToday(RoutineModel r, DateTime today) {
-    if (r.date != null) {
-      return r.date!.year == today.year &&
-          r.date!.month == today.month &&
-          r.date!.day == today.day;
-    }
-    return r.dayOfWeek == today.weekday;
-  }
-
-  DateTime _combineDateAndStart(DateTime day, String startTime) {
-    final parts = startTime.split(':');
-    final hour = parts.length == 2 ? (int.tryParse(parts[0]) ?? 9) : 9;
-    final minute = parts.length == 2 ? (int.tryParse(parts[1]) ?? 0) : 0;
-    return DateTime(day.year, day.month, day.day, hour, minute);
-  }
-
   Widget _buildTodaysClasses(
     UserModel user,
     String? studentSemesterId,
@@ -157,9 +142,7 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
           return const LoadingView.list(itemCount: 2);
         }
         final now = DateTime.now();
-        final today = DateTime(now.year, now.month, now.day);
-        final relevant = (snap.data ?? const <RoutineModel>[]).where((r) {
-          if (!_occursToday(r, today)) return false;
+        final routines = (snap.data ?? const <RoutineModel>[]).where((r) {
           if (courseIds.contains(r.courseId)) return true;
           if (user.batch != null &&
               r.batch.isNotEmpty &&
@@ -169,10 +152,15 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
           return studentSemesterId != null &&
               studentSemesterId.isNotEmpty &&
               r.semesterId == studentSemesterId;
-        }).toList()
-          ..sort((a, b) => a.startTime.compareTo(b.startTime));
+        }).toList();
 
-        if (relevant.isEmpty) {
+        final occurrences = buildRoutineOccurrences(
+          routines: routines,
+          now: now,
+          daysAhead: 0,
+        );
+
+        if (occurrences.isEmpty) {
           return const AppCard(
             child: EmptyState(
               icon: Icons.school_outlined,
@@ -182,7 +170,8 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
         }
 
         return Column(
-          children: relevant.map((routine) {
+          children: occurrences.map((occ) {
+            final routine = occ.routine;
             final course = coursesById[routine.courseId];
             return Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.lg),
@@ -192,8 +181,9 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
                     ? '${course.code} — ${course.name}'
                     : 'Scheduled Class',
                 courseName: 'Room ${routine.room}',
-                dateTime: _combineDateAndStart(today, routine.startTime),
-                timeChip: '${routine.startTime} - ${routine.endTime}',
+                dateTime: occ.startDateTime,
+                timeChip:
+                    AppUtils.formatTimeRange(routine.startTime, routine.endTime),
               ),
             );
           }).toList(),

@@ -24,6 +24,17 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
   final _semesterService = SemesterService();
   final _courseService = CourseService();
   String? _categoryFilter;
+  late final Stream<List<SemesterModel>> _semestersStream;
+  late final Stream<List<CourseModel>> _coursesStream;
+  late final Stream<List<NoticeModel>> _noticesStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _semestersStream = _semesterService.watchAllSemesters();
+    _coursesStream = _courseService.watchAllCourses();
+    _noticesStream = _noticeService.watchAllNotices();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,11 +44,11 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: StreamBuilder<List<SemesterModel>>(
-        stream: _semesterService.watchAllSemesters(),
+        stream: _semestersStream,
         builder: (context, semSnap) {
           final semesters = semSnap.data ?? const <SemesterModel>[];
           return StreamBuilder<List<CourseModel>>(
-            stream: _courseService.watchAllCourses(),
+            stream: _coursesStream,
             builder: (context, courseSnap) {
               final courses = courseSnap.data ?? const <CourseModel>[];
 
@@ -100,7 +111,7 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
                   const SizedBox(height: AppSpacing.md),
                   Expanded(
                     child: StreamBuilder<List<NoticeModel>>(
-                      stream: _noticeService.watchAllNotices(),
+                      stream: _noticesStream,
                       builder: (context, snapshot) {
                         if (snapshot.connectionState ==
                             ConnectionState.waiting) {

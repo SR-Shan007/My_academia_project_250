@@ -33,3 +33,9 @@ windows/flutter/ephemeral/
 linux/flutter/ephemeral/
 # Widget Preview related
 .widget_preview/
+
+# Secrets & logs
+.env
+.env.*
+*serviceAccount*.json
+*.log

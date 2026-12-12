@@ -23,6 +23,15 @@ class _AdminMaterialsPageState extends State<AdminMaterialsPage> {
   final _searchCtrl = TextEditingController();
   String _query = '';
   String? _typeFilter;
+  late final Stream<List<CourseModel>> _coursesStream;
+  late final Stream<List<MaterialModel>> _materialsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _coursesStream = _courseService.watchAllCourses();
+    _materialsStream = _materialService.watchAllMaterials();
+  }
 
   @override
   void dispose() {
@@ -38,7 +47,7 @@ class _AdminMaterialsPageState extends State<AdminMaterialsPage> {
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: StreamBuilder<List<CourseModel>>(
-        stream: _courseService.watchAllCourses(),
+        stream: _coursesStream,
         builder: (context, courseSnap) {
           final courses = courseSnap.data ?? const <CourseModel>[];
           final courseMap = {for (final c in courses) c.id: c};
@@ -112,7 +121,7 @@ class _AdminMaterialsPageState extends State<AdminMaterialsPage> {
               const SizedBox(height: AppSpacing.md),
               Expanded(
                 child: StreamBuilder<List<MaterialModel>>(
-                  stream: _materialService.watchAllMaterials(),
+                  stream: _materialsStream,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const LoadingView(message: 'Loading materials...');

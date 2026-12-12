@@ -26,6 +26,17 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
   String _query = '';
 
   int _rowLimit = AppLayout.adminTableRowLimit;
+  late final Stream<List<SemesterModel>> _semestersStream;
+  late final Stream<List<UserModel>> _teachersStream;
+  late final Stream<List<CourseModel>> _coursesStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _semestersStream = _semesterService.watchAllSemesters();
+    _teachersStream = _userService.watchUsersByRole(AppRoles.teacher);
+    _coursesStream = _courseService.watchAllCourses();
+  }
 
   @override
   void dispose() {
@@ -41,13 +52,13 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: StreamBuilder<List<SemesterModel>>(
-        stream: _semesterService.watchAllSemesters(),
+        stream: _semestersStream,
         builder: (context, semSnap) {
           final semesters = semSnap.data ?? const <SemesterModel>[];
           final semMap = {for (final s in semesters) s.id: s.name};
 
           return StreamBuilder<List<UserModel>>(
-            stream: _userService.watchUsersByRole(AppRoles.teacher),
+            stream: _teachersStream,
             builder: (context, teacherSnap) {
               final teachers = teacherSnap.data ?? const <UserModel>[];
               final teacherMap = {for (final t in teachers) t.uid: t.name};
@@ -114,7 +125,7 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
                   const SizedBox(height: AppSpacing.md),
                   Expanded(
                     child: StreamBuilder<List<CourseModel>>(
-                      stream: _courseService.watchAllCourses(),
+                      stream: _coursesStream,
                       builder: (context, courseSnap) {
                         if (courseSnap.connectionState ==
                             ConnectionState.waiting) {

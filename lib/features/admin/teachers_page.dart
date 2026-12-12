@@ -23,6 +23,13 @@ class _AdminTeachersPageState extends State<AdminTeachersPage> {
   String _query = '';
 
   int _rowLimit = AppLayout.adminTableRowLimit;
+  late final Stream<List<UserModel>> _teachersStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _teachersStream = _userService.watchUsersByRole(AppRoles.teacher);
+  }
 
   @override
   void dispose() {
@@ -63,7 +70,7 @@ class _AdminTeachersPageState extends State<AdminTeachersPage> {
           const SizedBox(height: AppSpacing.md),
           Expanded(
             child: StreamBuilder<List<UserModel>>(
-              stream: _userService.watchUsersByRole(AppRoles.teacher),
+              stream: _teachersStream,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const LoadingView(message: 'Loading teachers...');

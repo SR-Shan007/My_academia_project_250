@@ -113,6 +113,22 @@
 - **UI 10 (Final audit)**:
   - *Decisions*: Audited `lib/features/` for hard-coded semantic/neutral colors (`Colors.grey`, `Colors.red`, `Colors.green`), replaced remaining `Colors.grey` in `_AttendanceBox` with `AppColors.neutralGrey`, and documented `## UI Conventions` below.
   - *Files changed*: `lib/features/teacher/attendance_tab.dart`, `PROGRESS.md`.
+- **Teacher upcoming classes & shared occurrence builder**:
+  - *Decisions*: Extracted pure `buildRoutineOccurrences` and `formatOccurrenceDayHeader` into `lib/core/routine_schedule.dart` (7-day window, weekly `dayOfWeek` + one-off `date`, excludes today's classes whose end time has passed, sorted by date then start time). Updated `TeacherHomeTab` to group Upcoming Classes by day (`"Tomorrow"`, `"Wed, 14 Dec"`) with formatted time ranges, and switched `StudentHomeTab` Today's Classes to the same pure function. Added unit tests in `test/routine_schedule_test.dart`.
+  - *Files changed*: `lib/core/routine_schedule.dart`, `lib/features/teacher/home_tab.dart`, `lib/features/student/home_tab.dart`, `test/routine_schedule_test.dart`, `PROGRESS.md`.
+- **Admin Web cache headers & StreamBuilder stability**:
+  - *Decisions*: Added `Cache-Control: no-cache` headers in `firebase.json` for `/index.html`, `/flutter_service_worker.js`, `/main.dart.js`, `/flutter_bootstrap.js`, and `/version.json`. Cached Firestore streams in `initState()` across `AdminStudentsPage`, `AdminTeachersPage`, `AdminCoursesPage`, `AdminExamsPage`, `AdminMaterialsPage`, and `AdminNoticesPage` so `StreamBuilder`s are not recreated on search/filter `setState` rebuilds.
+  - *Files changed*: `firebase.json`, `lib/features/admin/students_page.dart`, `lib/features/admin/teachers_page.dart`, `lib/features/admin/courses_page.dart`, `lib/features/admin/exams_page.dart`, `lib/features/admin/materials_page.dart`, `lib/features/admin/notices_page.dart`, `.gitignore`, `PROGRESS.md`.
+
+## Manual steps (for me)
+```bash
+flutter clean
+flutter pub get
+flutter build web --release
+firebase deploy --only hosting
+# firebase deploy --only firestore:rules   (only if rules changed)
+```
+If the old version still shows, hard refresh (`Ctrl+Shift+R`), or `F12 > Application > Service Workers > Unregister`, or open in an incognito window.
 
 ## UI Conventions
 - **Tokens (`lib/core/constants.dart`, `lib/core/theme.dart`)**: Seed color `#3F51B5`, light scaffold `#F6F7FB` with white surfaces, dark theme via `AppTheme.dark()` (`ThemeMode.system`). Spacing scale `AppSpacing` (`4/8/12/16/24/32`), radii `AppRadii` (`12` card/input, `20` chip, `28` bottomSheet), semantic colors `AppColors` (`success`, `warning`, `danger`, `info`, `neutralGrey`), and `AppTheme.tabularFigures` for numbers/grades/percentages.
