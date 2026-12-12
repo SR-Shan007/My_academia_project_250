@@ -123,7 +123,7 @@ class _ShimmerListPlaceholderState extends State<_ShimmerListPlaceholder>
                         width: double.infinity,
                         decoration: BoxDecoration(
                           color: baseColor,
-                          borderRadius: BorderRadius.circular(AppRadii.xs),
+                          borderRadius: BorderRadius.circular(AppSpacing.xs),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -132,7 +132,7 @@ class _ShimmerListPlaceholderState extends State<_ShimmerListPlaceholder>
                         width: 160,
                         decoration: BoxDecoration(
                           color: baseColor,
-                          borderRadius: BorderRadius.circular(AppRadii.xs),
+                          borderRadius: BorderRadius.circular(AppSpacing.xs),
                         ),
                       ),
                     ],
