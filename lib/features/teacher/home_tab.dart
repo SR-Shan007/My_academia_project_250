@@ -111,7 +111,7 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
     required bool todayOnly,
   }) {
     return StreamBuilder<List<RoutineModel>>(
-      stream: _routineService.watchTeacherPublishedRoutines(teacherUid),
+      stream: _routineService.watchPublishedRoutines(),
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
           return const LoadingView();
@@ -125,7 +125,13 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
 
         final now = DateTime.now();
         final todayStart = DateTime(now.year, now.month, now.day);
-        final routines = snap.data ?? const <RoutineModel>[];
+        final routines = (snap.data ?? const <RoutineModel>[])
+            .where(
+              (r) =>
+                  coursesById.containsKey(r.courseId) ||
+                  r.teacherId == teacherUid,
+            )
+            .toList();
 
         final occurrences = <(RoutineModel, DateTime)>[];
         if (todayOnly) {

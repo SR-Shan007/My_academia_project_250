@@ -68,3 +68,6 @@
 - **Fix 0 (App name — My Academia)**:
   - *Decisions*: Renamed all user-visible app titles, labels, and headings to `My Academia` while keeping Android `applicationId` and Firebase project untouched.
   - *Files changed*: `lib/app.dart`, `lib/main.dart`, `android/app/src/main/AndroidManifest.xml`, `web/index.html`, `web/manifest.json`, `lib/features/auth/login_screen.dart`, `lib/features/auth/auth_gate.dart`, `lib/features/auth/wrong_platform_screen.dart`, `lib/features/admin/admin_shell.dart`, `PROGRESS.md`.
+- **Fix 1 (Teacher dashboard classes)**:
+  - *Decisions*: Root cause was `watchTeacherPublishedRoutines(teacherUid)` running a composite `.where('published', isEqualTo: true).where('teacherId', isEqualTo: teacherUid)` query without a composite index in `firestore.indexes.json` and missing routines whose `teacherId` was stale relative to `courses/{id}.teacherId`. Switched `TeacherHomeTab._buildClasses` to `watchPublishedRoutines()` (single-field `published == true`, matching `firestore.rules`) and filtered in-memory by `coursesById.containsKey(r.courseId) || r.teacherId == teacherUid`.
+  - *Files changed*: `lib/features/teacher/home_tab.dart`, `PROGRESS.md`.
