@@ -4,12 +4,10 @@ import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/widgets.dart';
-import '../../models/assignment_model.dart';
 import '../../models/course_model.dart';
 import '../../models/exam_model.dart';
 import '../../models/routine_model.dart';
 import '../../models/user_model.dart';
-import '../../services/assignment_service.dart';
 import '../../services/course_service.dart';
 import '../../services/exam_service.dart';
 import '../../services/routine_service.dart';
@@ -26,7 +24,6 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
   final _courseService = CourseService();
   final _routineService = RoutineService();
   final _examService = ExamService();
-  final _assignmentService = AssignmentService();
   int _retrySeed = 0;
 
   @override
@@ -86,8 +83,6 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
             _buildClasses(user.uid, coursesById, todayOnly: false),
             const SectionHeader(title: 'Upcoming Exams'),
             _buildUpcomingExams(courseIds, coursesById),
-            const SectionHeader(title: 'Active Assignments'),
-            _buildActiveAssignments(courseIds, coursesById),
           ],
         );
       },
@@ -217,43 +212,6 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
                     '${course?.code ?? 'Course'} ${ExamTypes.label(e.examType)}',
                 courseName: 'Room ${e.room} • ${e.startTime}-${e.endTime}',
                 dateTime: e.startDateTime,
-              ),
-            );
-          }).toList(),
-        );
-      },
-    );
-  }
-
-  Widget _buildActiveAssignments(
-    Set<String> courseIds,
-    Map<String, CourseModel> coursesById,
-  ) {
-    if (courseIds.isEmpty) {
-      return const AppCard(child: Text('No active assignments.'));
-    }
-    return StreamBuilder<List<AssignmentModel>>(
-      stream: _assignmentService.watchAssignmentsForCourses(courseIds.toList()),
-      builder: (context, snap) {
-        final active = (snap.data ?? const <AssignmentModel>[])
-            .where((a) => !a.isPastDeadline)
-            .take(5)
-            .toList();
-
-        if (active.isEmpty) {
-          return const AppCard(child: Text('No active assignments.'));
-        }
-
-        return Column(
-          children: active.map((a) {
-            final course = coursesById[a.courseId];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: EventTile(
-                type: EventTypes.assignment,
-                title: a.title,
-                courseName: course?.code ?? 'Course',
-                dateTime: a.deadline,
               ),
             );
           }).toList(),

@@ -1,7 +1,7 @@
 # University Class Management System — Build Progress
 
-## Firestore Data Model (15 Collections)
-`users`, `batches`, `semesters`, `courses`, `enrollments`, `routines`, `exams`, `assignments`, `submissions`, `attendance`, `results`, `materials`, `notices`, `notifications`, `activities`.
+## Firestore Data Model (13 Collections)
+`users`, `batches`, `semesters`, `courses`, `enrollments`, `routines`, `exams`, `attendance`, `results`, `materials`, `notices`, `notifications`, `activities`.
 
 ## Admin Module Sections (A–J)
 - **A**: Dashboard (`dashboard_page.dart`)
@@ -62,3 +62,6 @@
 - **Fix 8 (S2 — Student course result & Profile CGPA link)**:
   - *Decisions*: Added `StudentCourseResultScreen` showing a single course's published marks, total, grade, and GP (or "Result not published yet") using `watchStudentPublishedResults(uid)` (matching `firestore.rules`: `studentId == uid && status == 'published'`). Exposed `StudentResultsScreen` (overall GPA/CGPA) from `StudentProfileTab` and surfaced exact stream errors.
   - *Files changed*: `lib/features/student/results_screen.dart`, `lib/features/student/course_detail_screen.dart`, `lib/features/student/profile_tab.dart`, `PROGRESS.md`.
+- **Remove assignments**:
+  - *Decisions*: Removed `assignments` and `submissions` collections, models, services, Firestore rules, student/teacher assignment & submission screens, dashboard Active Assignments sections, Course Hub assignment card, and `EventTypes.assignment`. Kept the `assignment` marks field (weight 10) in `ResultModel`/`Grading`/`ResultEntryTable` and labeled its column `Assign marks (10)`.
+  - *Files changed*: Deleted `lib/models/assignment_model.dart`, `lib/models/submission_model.dart`, `lib/services/assignment_service.dart`, `lib/features/student/assignments_screen.dart`, `lib/features/teacher/assignments_screen.dart`; updated `lib/core/constants.dart`, `lib/core/theme.dart`, `lib/core/widgets/result_entry_table.dart`, `lib/features/student/home_tab.dart`, `lib/features/student/course_detail_screen.dart`, `lib/features/teacher/home_tab.dart`, `lib/features/teacher/course_manage_screen.dart`, `firestore.rules`, `PROGRESS.md`.

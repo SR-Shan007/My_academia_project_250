@@ -15,8 +15,6 @@ class AppCollections {
   static const String enrollments = 'enrollments';
   static const String routines = 'routines';
   static const String exams = 'exams';
-  static const String assignments = 'assignments';
-  static const String submissions = 'submissions';
   static const String attendance = 'attendance';
   static const String results = 'results';
   static const String materials = 'materials';
@@ -40,15 +38,12 @@ class EventTypes {
 
   static const String classSession = 'class';
   static const String exam = 'exam';
-  static const String assignment = 'assignment';
   static const String notice = 'notice';
 
   static String label(String type) {
     switch (type) {
       case exam:
         return 'Exam';
-      case assignment:
-        return 'Assignment';
       case notice:
         return 'Notice';
       case classSession:

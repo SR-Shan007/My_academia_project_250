@@ -10,7 +10,6 @@ class AppColors {
 
   static const Color classEvent = Color(0xFF1976D2); // Blue
   static const Color examEvent = Color(0xFFD32F2F); // Red
-  static const Color assignmentEvent = Color(0xFFEF6C00); // Orange
   static const Color noticeEvent = Color(0xFF3F51B5); // Indigo
   static const Color successGreen = Color(0xFF2E7D32); // Green
 
@@ -18,8 +17,6 @@ class AppColors {
     switch (type) {
       case EventTypes.exam:
         return examEvent;
-      case EventTypes.assignment:
-        return assignmentEvent;
       case EventTypes.notice:
         return noticeEvent;
       case EventTypes.classSession:
@@ -32,8 +29,6 @@ class AppColors {
     switch (type) {
       case EventTypes.exam:
         return Icons.quiz;
-      case EventTypes.assignment:
-        return Icons.assignment;
       case EventTypes.notice:
         return Icons.campaign;
       case EventTypes.classSession:
@@ -47,7 +42,7 @@ class AppColors {
       case NoticeCategories.suspension:
         return examEvent;
       case NoticeCategories.exam:
-        return assignmentEvent;
+        return warningAmber;
       case NoticeCategories.registration:
         return classEvent;
       case NoticeCategories.departmental:

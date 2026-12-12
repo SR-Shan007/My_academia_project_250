@@ -10,7 +10,6 @@ import '../../models/user_model.dart';
 import '../../services/course_service.dart';
 import '../../services/enrollment_service.dart';
 import '../../services/user_service.dart';
-import 'assignments_screen.dart';
 import 'attendance_tab.dart';
 import 'course_schedule_dialogs.dart';
 import 'materials_screen.dart';
@@ -192,18 +191,6 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
                               MaterialPageRoute<void>(
                                 builder: (_) => TeacherMaterialsScreen(
                                   course: widget.course,
-                                ),
-                              ),
-                            ),
-                          ),
-                          _HubActionCard(
-                            icon: Icons.assignment_outlined,
-                            label: 'Add Assignment',
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => TeacherAssignmentsScreen(
-                                  course: widget.course,
-                                  students: students,
                                 ),
                               ),
                             ),

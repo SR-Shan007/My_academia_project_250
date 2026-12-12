@@ -126,7 +126,7 @@ class _HeaderRow extends StatelessWidget {
         children: [
           SizedBox(width: 110, child: Text('Reg. No.', style: style)),
           SizedBox(width: 160, child: Text('Student', style: style)),
-          SizedBox(width: 82, child: Text('Assign (10)', style: style)),
+          SizedBox(width: 96, child: Text('Assign marks (10)', style: style)),
           const SizedBox(width: 8),
           SizedBox(width: 82, child: Text('CT (20)', style: style)),
           const SizedBox(width: 8),
@@ -215,7 +215,7 @@ class _ResultEntryRowState extends State<_ResultEntryRow> {
 
   String? _validateInputs() {
     final checks = [
-      ('Assignment', _assignCtrl.text, Grading.assignmentWeight),
+      ('Assignment marks', _assignCtrl.text, Grading.assignmentWeight),
       ('Class Test', _ctCtrl.text, Grading.classTestWeight),
       ('Midterm', _midCtrl.text, Grading.midtermWeight),
       ('Final', _finalCtrl.text, Grading.finalExamWeight),

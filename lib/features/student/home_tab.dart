@@ -5,23 +5,19 @@ import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
-import '../../models/assignment_model.dart';
 import '../../models/batch_model.dart';
 import '../../models/course_model.dart';
 import '../../models/enrollment_model.dart';
 import '../../models/exam_model.dart';
 import '../../models/notice_model.dart';
 import '../../models/routine_model.dart';
-import '../../models/submission_model.dart';
 import '../../models/user_model.dart';
-import '../../services/assignment_service.dart';
 import '../../services/batch_service.dart';
 import '../../services/course_service.dart';
 import '../../services/enrollment_service.dart';
 import '../../services/exam_service.dart';
 import '../../services/notice_service.dart';
 import '../../services/routine_service.dart';
-import 'assignments_screen.dart';
 
 class StudentHomeTab extends StatefulWidget {
   const StudentHomeTab({super.key});
@@ -36,7 +32,6 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
   final _batchService = BatchService();
   final _routineService = RoutineService();
   final _examService = ExamService();
-  final _assignmentService = AssignmentService();
   final _noticeService = NoticeService();
   int _retrySeed = 0;
 
@@ -88,12 +83,6 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
                     ),
                     const SectionHeader(title: 'Upcoming Exams'),
                     _buildUpcomingExams(enrolledCourseIds, coursesById),
-                    const SectionHeader(title: 'Active Assignments'),
-                    _buildActiveAssignments(
-                      user,
-                      enrolledCourseIds,
-                      coursesById,
-                    ),
                     const SectionHeader(title: 'Recent Notices'),
                     _buildRecentNotices(
                       user,
@@ -212,72 +201,6 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
               ),
             );
           }).toList(),
-        );
-      },
-    );
-  }
-
-  Widget _buildActiveAssignments(
-    UserModel user,
-    Set<String> courseIds,
-    Map<String, CourseModel> coursesById,
-  ) {
-    if (courseIds.isEmpty) {
-      return const AppCard(child: Text('No enrolled courses yet.'));
-    }
-
-    return StreamBuilder<List<AssignmentModel>>(
-      stream: _assignmentService.watchAssignmentsForCourses(courseIds.toList()),
-      builder: (context, assignSnap) {
-        if (assignSnap.connectionState == ConnectionState.waiting) {
-          return const LoadingView();
-        }
-        final active = (assignSnap.data ?? const <AssignmentModel>[])
-            .where((a) => !a.isPastDeadline)
-            .take(5)
-            .toList();
-
-        if (active.isEmpty) {
-          return const AppCard(child: Text('No active assignments right now.'));
-        }
-
-        return StreamBuilder<List<SubmissionModel>>(
-          stream: _assignmentService.watchStudentSubmissions(user.uid),
-          builder: (context, subSnap) {
-            final submittedIds = (subSnap.data ?? const <SubmissionModel>[])
-                .map((s) => s.assignmentId)
-                .toSet();
-
-            return Column(
-              children: active.map((a) {
-                final submitted = submittedIds.contains(a.id);
-                final course = coursesById[a.courseId];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: EventTile(
-                    type: EventTypes.assignment,
-                    title: a.title,
-                    courseName: course?.code ?? 'Course',
-                    dateTime: a.deadline,
-                    trailing: StatusBadge(
-                      status: submitted
-                          ? AttendanceStatus.present
-                          : AttendanceStatus.absent,
-                      label: submitted ? 'Submitted' : 'Pending',
-                    ),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => StudentAssignmentDetailScreen(
-                          assignment: a,
-                          courseName: course?.name ?? 'Course',
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            );
-          },
         );
       },
     );

@@ -9,7 +9,6 @@ import '../../models/material_model.dart';
 import '../../models/result_model.dart';
 import '../../services/course_service.dart';
 import '../../services/material_service.dart';
-import 'assignments_screen.dart';
 import 'results_screen.dart';
 
 class CourseDetailScreen extends StatefulWidget {
@@ -128,43 +127,20 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                               ),
                             ],
                             const SizedBox(height: AppSpacing.md),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: () =>
-                                        Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) =>
-                                            StudentAssignmentsScreen(
-                                          enrolledCourseIds: {course.id},
-                                          coursesById: {course.id: course},
-                                        ),
-                                      ),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => StudentCourseResultScreen(
+                                      course: course,
                                     ),
-                                    icon: const Icon(Icons.assignment_outlined,
-                                        size: 18),
-                                    label: const Text('Assignments'),
                                   ),
                                 ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: () =>
-                                        Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) =>
-                                            StudentCourseResultScreen(
-                                          course: course,
-                                        ),
-                                      ),
-                                    ),
-                                    icon: const Icon(Icons.grade_outlined,
-                                        size: 18),
-                                    label: const Text('Result'),
-                                  ),
-                                ),
-                              ],
+                                icon:
+                                    const Icon(Icons.grade_outlined, size: 18),
+                                label: const Text('Result'),
+                              ),
                             ),
                           ],
                         ),

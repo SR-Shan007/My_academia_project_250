@@ -147,25 +147,7 @@ service cloud.firestore {
       );
     }
 
-    // 8. assignments: readable by active users; created/edited/deleted by admin or course teacher.
-    match /assignments/{assignmentId} {
-      allow read: if isActive();
-      allow create: if isAdmin() || teachesCourse(request.resource.data.courseId);
-      allow update, delete: if isAdmin() || teachesCourse(resource.data.courseId);
-    }
-
-    // 9. submissions: students submit/read their own; course teachers and admins can read.
-    match /submissions/{submissionId} {
-      allow read: if isAdmin() ||
-        (isStudent() && resource.data.studentId == request.auth.uid) ||
-        teachesCourse(resource.data.courseId);
-      allow create, update: if isAdmin() || (
-        isStudent() && request.resource.data.studentId == request.auth.uid
-      );
-      allow delete: if isAdmin();
-    }
-
-    // 10. attendance: teachers manage their courses; students read courses they are enrolled in; admin full access.
+    // 8. attendance: teachers manage their courses; students read courses they are enrolled in; admin full access.
     match /attendance/{attendanceId} {
       allow read: if isAdmin() ||
         teachesCourse(resource.data.courseId) ||
@@ -174,7 +156,7 @@ service cloud.firestore {
       allow delete: if isAdmin() || teachesCourse(resource.data.courseId);
     }
 
-    // 11. results: admin has full read/write; teachers edit draft/rejected; students read own published.
+    // 9. results: admin has full read/write; teachers edit draft/rejected; students read own published.
     match /results/{resultId} {
       allow read, write: if isAdmin();
       allow read: if teachesCourse(resource.data.courseId) ||
@@ -188,14 +170,14 @@ service cloud.firestore {
         request.resource.data.status in ['draft', 'submitted'];
     }
 
-    // 12. materials: readable by active users; managed by admin or course teacher.
+    // 10. materials: readable by active users; managed by admin or course teacher.
     match /materials/{materialId} {
       allow read: if isActive();
       allow create: if isAdmin() || teachesCourse(request.resource.data.courseId);
       allow update, delete: if isAdmin() || teachesCourse(resource.data.courseId);
     }
 
-    // 13. notices: readable by signed-in active users (audience filtered client-side); written by admin or active teacher.
+    // 11. notices: readable by signed-in active users (audience filtered client-side); written by admin or active teacher.
     match /notices/{noticeId} {
       allow read: if isActive();
       allow create: if isAdmin() || isTeacher();
@@ -204,14 +186,14 @@ service cloud.firestore {
       );
     }
 
-    // 14. notifications: readable by active users; created by admin or teacher; updated/deleted by admin.
+    // 12. notifications: readable by active users; created by admin or teacher; updated/deleted by admin.
     match /notifications/{notificationId} {
       allow read: if isActive();
       allow create: if isAdmin() || isTeacher();
       allow update, delete: if isAdmin();
     }
 
-    // 15. activities: readable/deletable by admin; created by verified users for audit trail.
+    // 13. activities: readable/deletable by admin; created by verified users for audit trail.
     match /activities/{activityId} {
       allow read, update, delete: if isAdmin();
       allow create: if isEmailVerified();
