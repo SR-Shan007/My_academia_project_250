@@ -63,6 +63,32 @@ class RoutineService {
     await _routines.add(routine.toMap());
   }
 
+  /// Teacher creates a published one-off extra/makeup class and notifies students.
+  Future<void> createTeacherExtraClass(
+    RoutineModel routine, {
+    required String courseCode,
+    required String actorId,
+  }) async {
+    await _routines.add(routine.toMap());
+    final dateText = routine.date != null
+        ? '${routine.date!.year}-${routine.date!.month.toString().padLeft(2, '0')}-${routine.date!.day.toString().padLeft(2, '0')}'
+        : '';
+    await _notificationService.send(
+      title: 'Extra Class: $courseCode',
+      body:
+          '$courseCode extra class on $dateText (${routine.startTime}-${routine.endTime}, Room ${routine.room}).',
+      type: 'routine',
+      audienceRole: AppRoles.student,
+      semesterId: routine.semesterId,
+      courseId: routine.courseId,
+    );
+    await _activityService.log(
+      message: 'Added extra class for $courseCode ($dateText)',
+      actorId: actorId,
+      type: 'routine',
+    );
+  }
+
   Future<void> updateRoutine(RoutineModel routine) async {
     await _routines.doc(routine.id).update(routine.toMap());
   }

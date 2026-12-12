@@ -116,7 +116,7 @@ service cloud.firestore {
       allow delete: if isAdmin() || teachesCourse(resource.data.courseId);
     }
 
-    // 6. routines: active users see published routines (teachers also see their own); only admin writes.
+    // 6. routines: active users see published routines (teachers also see their own); admin has full control; teachers manage extra classes they created for their own courses.
     match /routines/{routineId} {
       allow read: if isAdmin() || (
         isActive() && (
@@ -124,13 +124,27 @@ service cloud.firestore {
           resource.data.teacherId == request.auth.uid
         )
       );
-      allow write: if isAdmin();
+      allow create: if isAdmin() || (
+        teachesCourse(request.resource.data.courseId) &&
+        request.resource.data.createdBy == request.auth.uid
+      );
+      allow update, delete: if isAdmin() || (
+        teachesCourse(resource.data.courseId) &&
+        resource.data.createdBy == request.auth.uid
+      );
     }
 
-    // 7. exams: active users read published exams; admin has full control.
+    // 7. exams: active users read published exams; admin has full control; teachers manage exams they created for their own courses.
     match /exams/{examId} {
       allow read: if isAdmin() || (isActive() && resource.data.published == true);
-      allow write: if isAdmin();
+      allow create: if isAdmin() || (
+        teachesCourse(request.resource.data.courseId) &&
+        request.resource.data.createdBy == request.auth.uid
+      );
+      allow update, delete: if isAdmin() || (
+        teachesCourse(resource.data.courseId) &&
+        resource.data.createdBy == request.auth.uid
+      );
     }
 
     // 8. assignments: readable by active users; created/edited/deleted by admin or course teacher.

@@ -11,7 +11,8 @@ import '../../services/course_service.dart';
 import '../../services/enrollment_service.dart';
 import '../../services/user_service.dart';
 import 'assignments_screen.dart';
-import 'attendance_sheet_screen.dart';
+import 'attendance_tab.dart';
+import 'course_schedule_dialogs.dart';
 import 'materials_screen.dart';
 import 'results_entry_screen.dart';
 
@@ -97,7 +98,7 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
             builder: (context, enrollSnap) {
               if (enrollSnap.connectionState == ConnectionState.waiting) {
                 return const LoadingView(
-                  message: 'Loading enrolled students...',
+                  message: 'Loading course hub...',
                 );
               }
               if (enrollSnap.hasError) {
@@ -175,24 +176,30 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
                           ],
                         ),
                       ),
-                      const SectionHeader(title: 'Course Tools'),
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.sm,
+                      const SectionHeader(title: 'Course Hub'),
+                      GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisSpacing: AppSpacing.sm,
+                        mainAxisSpacing: AppSpacing.sm,
+                        childAspectRatio: 2.3,
                         children: [
-                          OutlinedButton.icon(
-                            onPressed: () => Navigator.of(context).push(
+                          _HubActionCard(
+                            icon: Icons.folder_outlined,
+                            label: 'Add Study Material',
+                            onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => TeacherMaterialsScreen(
                                   course: widget.course,
                                 ),
                               ),
                             ),
-                            icon: const Icon(Icons.folder_outlined),
-                            label: const Text('Materials'),
                           ),
-                          OutlinedButton.icon(
-                            onPressed: () => Navigator.of(context).push(
+                          _HubActionCard(
+                            icon: Icons.assignment_outlined,
+                            label: 'Add Assignment',
+                            onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => TeacherAssignmentsScreen(
                                   course: widget.course,
@@ -200,11 +207,51 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
                                 ),
                               ),
                             ),
-                            icon: const Icon(Icons.assignment_outlined),
-                            label: const Text('Assignments'),
                           ),
-                          OutlinedButton.icon(
-                            onPressed: () => Navigator.of(context).push(
+                          _HubActionCard(
+                            icon: Icons.add_alarm_outlined,
+                            label: 'Add Class',
+                            onTap: () => showTeacherAddClassDialog(
+                              context,
+                              course: widget.course,
+                              teacherUid: teacher.uid,
+                            ),
+                          ),
+                          _HubActionCard(
+                            icon: Icons.event_note_outlined,
+                            label: 'Add Exam',
+                            onTap: () => showTeacherAddExamDialog(
+                              context,
+                              course: widget.course,
+                              teacherUid: teacher.uid,
+                            ),
+                          ),
+                          _HubActionCard(
+                            icon: Icons.fact_check_outlined,
+                            label: 'Attendance',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => AppUtils.wrapMobilePreview(
+                                  Scaffold(
+                                    appBar: AppBar(
+                                      title: Text(
+                                        '${widget.course.code} Attendance',
+                                      ),
+                                    ),
+                                    body: SafeArea(
+                                      child: TeacherAttendanceTab(
+                                        initialCourseId: widget.course.id,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          _HubActionCard(
+                            icon: Icons.grade_outlined,
+                            label: 'Results',
+                            onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => TeacherResultsEntryScreen(
                                   course: widget.course,
@@ -212,20 +259,6 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
                                 ),
                               ),
                             ),
-                            icon: const Icon(Icons.grade_outlined),
-                            label: const Text('Results Entry'),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => AttendanceSheetScreen(
-                                  course: widget.course,
-                                  students: students,
-                                ),
-                              ),
-                            ),
-                            icon: const Icon(Icons.table_chart_outlined),
-                            label: const Text('Attendance Report'),
                           ),
                         ],
                       ),
@@ -267,6 +300,44 @@ class _CourseManageScreenState extends State<CourseManageScreen> {
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HubActionCard extends StatelessWidget {
+  const _HubActionCard({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: theme.colorScheme.primary, size: 22),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelLarge,
+            ),
+          ),
+        ],
       ),
     );
   }
