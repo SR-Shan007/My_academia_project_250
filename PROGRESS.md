@@ -86,3 +86,6 @@
 - **UI 1 (Design tokens & dark theme)**:
   - *Decisions*: Standardized `AppSpacing` (4/8/12/16/24/32) and `AppRadii` (12 card/input, 20 chip, 28 bottomSheet); added semantic colors (`success`, `warning`, `danger`, `info`), light scaffold `#F6F7FB` with white surfaces, `AppTheme.tabularFigures`, complete component themes (`AppBar`, `Card`, `InputDecoration`, `FilledButton`, `OutlinedButton`, `NavigationBar`, `Chip`, `BottomSheet`, `Dialog`, `DataTable`, `SnackBar`), and `AppTheme.dark()` following `ThemeMode.system`.
   - *Files changed*: `lib/core/constants.dart`, `lib/core/theme.dart`, `lib/app.dart`, `lib/main.dart`, `PROGRESS.md`.
+- **UI 2 (Shared widgets)**:
+  - *Decisions*: Added `StickyBottomBar` and `InfoRow` to `lib/core/widgets/`, added optional `onSeeAll` / `seeAllLabel` to `SectionHeader`, added optional `title` / `hint` / `actionLabel` / `onAction` to `EmptyState`, exported all in `widgets.dart`, and replaced duplicated `_infoRow` in `admin/profile_page.dart`.
+  - *Files changed*: `lib/core/widgets/sticky_bottom_bar.dart`, `lib/core/widgets/info_row.dart`, `lib/core/widgets/section_header.dart`, `lib/core/widgets/empty_state.dart`, `lib/core/widgets/widgets.dart`, `lib/features/admin/profile_page.dart`, `PROGRESS.md`.

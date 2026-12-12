@@ -7,17 +7,29 @@ class SectionHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.trailing,
+    this.onSeeAll,
+    this.seeAllLabel = 'See all',
   });
 
   final String title;
   final Widget? trailing;
+  final VoidCallback? onSeeAll;
+  final String seeAllLabel;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final effectiveTrailing = trailing ??
+        (onSeeAll != null
+            ? TextButton(
+                onPressed: onSeeAll,
+                child: Text(seeAllLabel),
+              )
+            : null);
+
     return Padding(
       padding: const EdgeInsets.only(
-        top: AppSpacing.lg,
+        top: AppSpacing.xl,
         bottom: AppSpacing.sm,
       ),
       child: Row(
@@ -30,7 +42,7 @@ class SectionHeader extends StatelessWidget {
               ),
             ),
           ),
-          if (trailing != null) trailing!,
+          if (effectiveTrailing != null) effectiveTrailing,
         ],
       ),
     );

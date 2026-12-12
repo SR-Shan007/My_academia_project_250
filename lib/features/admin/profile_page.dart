@@ -57,9 +57,15 @@ class AdminProfilePage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  _infoRow('Department', user.department.isEmpty ? '-' : user.department),
-                  const SizedBox(height: AppSpacing.sm),
-                  _infoRow('Phone', user.phone.isEmpty ? '-' : user.phone),
+                  InfoRow(
+                    label: 'Department',
+                    value: user.department.isEmpty ? '-' : user.department,
+                  ),
+                  InfoRow(
+                    label: 'Phone',
+                    value: user.phone.isEmpty ? '-' : user.phone,
+                    tabular: true,
+                  ),
                 ],
               ),
             ),
@@ -102,15 +108,4 @@ class AdminProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _infoRow(String label, String value) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 110,
-          child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ),
-        Expanded(child: Text(value)),
-      ],
-    );
-  }
 }
