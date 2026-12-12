@@ -221,6 +221,7 @@ class AppSpacing {
   static const double md = 12;
   static const double lg = 16;
   static const double xl = 24;
+  static const double xxl = 32;
 }
 
 class AppRadii {
@@ -229,6 +230,7 @@ class AppRadii {
   static const double card = 12;
   static const double input = 12;
   static const double chip = 20;
+  static const double bottomSheet = 28;
 }
 
 class AppLayout {

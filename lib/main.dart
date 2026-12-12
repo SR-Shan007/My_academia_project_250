@@ -29,6 +29,8 @@ class _FirebaseInitErrorApp extends StatelessWidget {
       title: 'My Academia',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ThemeMode.system,
       home: Scaffold(
         body: ErrorState(
           message: 'Firebase failed to initialize.\n'

@@ -6,22 +6,31 @@ class AppColors {
   AppColors._();
 
   static const Color seed = Color(0xFF3F51B5); // Deep indigo
-  static const Color warningAmber = Color(0xFFD97706);
+  static const Color lightScaffold = Color(0xFFF6F7FB);
 
-  static const Color classEvent = Color(0xFF1976D2); // Blue
-  static const Color examEvent = Color(0xFFD32F2F); // Red
-  static const Color noticeEvent = Color(0xFF3F51B5); // Indigo
-  static const Color successGreen = Color(0xFF2E7D32); // Green
+  // Semantic colors
+  static const Color success = Color(0xFF2E7D32); // Green
+  static const Color warning = Color(0xFFD97706); // Amber
+  static const Color danger = Color(0xFFD32F2F); // Red
+  static const Color info = Color(0xFF1976D2); // Blue
+  static const Color neutralGrey = Color(0xFF616161);
+
+  // Legacy/domain aliases
+  static const Color warningAmber = warning;
+  static const Color successGreen = success;
+  static const Color classEvent = info;
+  static const Color examEvent = danger;
+  static const Color noticeEvent = seed;
 
   static Color eventColor(String type) {
     switch (type) {
       case EventTypes.exam:
-        return examEvent;
+        return danger;
       case EventTypes.notice:
-        return noticeEvent;
+        return seed;
       case EventTypes.classSession:
       default:
-        return classEvent;
+        return info;
     }
   }
 
@@ -40,38 +49,38 @@ class AppColors {
   static Color noticeCategoryColor(String category) {
     switch (category) {
       case NoticeCategories.suspension:
-        return examEvent;
+        return danger;
       case NoticeCategories.exam:
-        return warningAmber;
+        return warning;
       case NoticeCategories.registration:
-        return classEvent;
+        return info;
       case NoticeCategories.departmental:
-        return successGreen;
+        return success;
       case NoticeCategories.general:
       default:
-        return noticeEvent;
+        return seed;
     }
   }
 
   static Color statusColor(String status) {
     switch (status) {
       case ResultStatus.published:
-        return noticeEvent; // Indigo
+        return seed; // Indigo
       case ResultStatus.approved:
       case AttendanceStatus.present:
       case 'active':
-        return successGreen; // Green
+        return success; // Green
       case ResultStatus.submitted:
-        return classEvent; // Blue
+        return info; // Blue
       case AttendanceStatus.leave:
-        return warningAmber;
+        return warning; // Amber
       case ResultStatus.rejected:
       case AttendanceStatus.absent:
       case 'inactive':
-        return examEvent; // Red
+        return danger; // Red
       case ResultStatus.draft:
       default:
-        return const Color(0xFF616161); // Grey
+        return neutralGrey; // Grey
     }
   }
 }
@@ -79,29 +88,82 @@ class AppColors {
 class AppTheme {
   AppTheme._();
 
+  static const List<FontFeature> tabularFigures = [
+    FontFeature.tabularFigures(),
+  ];
+
   static ThemeData light() {
-    final colorScheme = ColorScheme.fromSeed(
+    final baseScheme = ColorScheme.fromSeed(
       seedColor: AppColors.seed,
       brightness: Brightness.light,
     );
+    final colorScheme = baseScheme.copyWith(surface: Colors.white);
+    return _buildTheme(
+      colorScheme,
+      scaffoldBg: AppColors.lightScaffold,
+    );
+  }
 
+  static ThemeData dark() {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: AppColors.seed,
+      brightness: Brightness.dark,
+    );
+    return _buildTheme(
+      colorScheme,
+      scaffoldBg: colorScheme.surface,
+    );
+  }
+
+  static ThemeData _buildTheme(
+    ColorScheme colorScheme, {
+    required Color scaffoldBg,
+  }) {
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadii.input),
       borderSide: BorderSide(color: colorScheme.outline),
     );
 
+    final baseText = ThemeData(
+      useMaterial3: true,
+      brightness: colorScheme.brightness,
+    ).textTheme;
+
+    final textTheme = baseText.copyWith(
+      headlineSmall: baseText.headlineSmall?.copyWith(
+        fontSize: 22,
+        fontWeight: FontWeight.w600,
+        color: colorScheme.onSurface,
+      ),
+      titleMedium: baseText.titleMedium?.copyWith(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: colorScheme.onSurface,
+      ),
+      bodyMedium: baseText.bodyMedium?.copyWith(
+        fontSize: 14,
+        color: colorScheme.onSurface,
+      ),
+      labelSmall: baseText.labelSmall?.copyWith(
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        color: colorScheme.onSurfaceVariant,
+      ),
+    );
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: colorScheme.surface,
+      scaffoldBackgroundColor: scaffoldBg,
+      textTheme: textTheme,
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor: colorScheme.surface,
+        backgroundColor: scaffoldBg,
         foregroundColor: colorScheme.onSurface,
         titleTextStyle: TextStyle(
-          fontSize: 22,
+          fontSize: 20,
           fontWeight: FontWeight.w600,
           color: colorScheme.onSurface,
         ),
@@ -116,7 +178,8 @@ class AppTheme {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
-        filled: false,
+        filled: true,
+        fillColor: colorScheme.surface,
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: OutlineInputBorder(
@@ -131,6 +194,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(AppRadii.input),
           borderSide: BorderSide(color: colorScheme.error, width: 1.5),
         ),
+        errorMaxLines: 2,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
@@ -169,13 +233,42 @@ class AppTheme {
         height: 68,
         backgroundColor: colorScheme.surface,
         indicatorColor: colorScheme.primaryContainer,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: colorScheme.surface,
         indicatorColor: colorScheme.primaryContainer,
       ),
-      snackBarTheme: const SnackBarThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colorScheme.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadii.bottomSheet),
+          ),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: colorScheme.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.card),
+        ),
+      ),
+      dataTableTheme: DataTableThemeData(
+        headingRowColor: WidgetStatePropertyAll(
+          colorScheme.surfaceContainerHighest.withAlpha(140),
+        ),
+        headingTextStyle: textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: colorScheme.onSurface,
+        ),
+        dividerThickness: 1,
+      ),
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.card),
+        ),
       ),
     );
   }
