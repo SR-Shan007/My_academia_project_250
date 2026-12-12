@@ -56,3 +56,6 @@
 - **Fix 6 (T4 — Teacher course hub, extra class & exam)**:
   - *Decisions*: Turned `CourseManageScreen` into a Course Hub with 6 action cards (Add Study Material, Add Assignment with explicit "View submissions", Add Class, Add Exam, Attendance, Results). Teachers can create published one-off extra classes and exams for their own courses with `OverlapChecker` conflict warnings and student notifications. Updated `firestore.rules` so teachers can create/update/delete routines and exams where the course's `teacherId == uid` and `createdBy == uid`.
   - *Files changed*: `lib/features/teacher/course_manage_screen.dart`, `lib/features/teacher/course_schedule_dialogs.dart`, `lib/features/teacher/assignments_screen.dart`, `lib/services/routine_service.dart`, `firestore.rules`, `PROGRESS.md`.
+- **Fix 7 (S1 — Student dashboard shortcut cards)**:
+  - *Decisions*: Removed the quick-action `Assignments` and `Results & GPA` shortcut cards from `StudentHomeTab`; assignments remain reachable from Active Assignments and course detail, and results remain reachable from course detail and Profile.
+  - *Files changed*: `lib/features/student/home_tab.dart`, `PROGRESS.md`.

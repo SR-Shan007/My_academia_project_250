@@ -22,7 +22,6 @@ import '../../services/exam_service.dart';
 import '../../services/notice_service.dart';
 import '../../services/routine_service.dart';
 import 'assignments_screen.dart';
-import 'results_screen.dart';
 
 class StudentHomeTab extends StatefulWidget {
   const StudentHomeTab({super.key});
@@ -80,40 +79,6 @@ class _StudentHomeTabState extends State<StudentHomeTab> {
                 return ListView(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: StatCard(
-                            label: 'Assignments',
-                            value: 'View',
-                            icon: Icons.assignment_outlined,
-                            color: AppColors.assignmentEvent,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => StudentAssignmentsScreen(
-                                  enrolledCourseIds: enrolledCourseIds,
-                                  coursesById: coursesById,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: StatCard(
-                            label: 'Results & GPA',
-                            value: 'View',
-                            icon: Icons.grade_outlined,
-                            color: AppColors.seed,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const StudentResultsScreen(),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                     const SectionHeader(title: 'Upcoming Classes'),
                     _buildUpcomingClasses(
                       user,
