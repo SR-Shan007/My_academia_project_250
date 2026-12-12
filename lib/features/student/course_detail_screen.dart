@@ -154,12 +154,14 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                                         Navigator.of(context).push(
                                       MaterialPageRoute<void>(
                                         builder: (_) =>
-                                            const StudentResultsScreen(),
+                                            StudentCourseResultScreen(
+                                          course: course,
+                                        ),
                                       ),
                                     ),
                                     icon: const Icon(Icons.grade_outlined,
                                         size: 18),
-                                    label: const Text('Results'),
+                                    label: const Text('Result'),
                                   ),
                                 ),
                               ],

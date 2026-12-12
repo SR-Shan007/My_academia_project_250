@@ -12,6 +12,7 @@ import '../../services/batch_service.dart';
 import '../../services/semester_service.dart';
 import '../../services/user_service.dart';
 import '../auth/change_password_screen.dart';
+import 'results_screen.dart';
 
 class StudentProfileTab extends StatefulWidget {
   const StudentProfileTab({super.key});
@@ -156,6 +157,16 @@ class _StudentProfileTabState extends State<StudentProfileTab> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const StudentResultsScreen(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.grade_outlined),
+                  label: const Text('My Results & CGPA'),
+                ),
+                const SizedBox(height: AppSpacing.md),
                 OutlinedButton.icon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(

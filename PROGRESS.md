@@ -59,3 +59,6 @@
 - **Fix 7 (S1 — Student dashboard shortcut cards)**:
   - *Decisions*: Removed the quick-action `Assignments` and `Results & GPA` shortcut cards from `StudentHomeTab`; assignments remain reachable from Active Assignments and course detail, and results remain reachable from course detail and Profile.
   - *Files changed*: `lib/features/student/home_tab.dart`, `PROGRESS.md`.
+- **Fix 8 (S2 — Student course result & Profile CGPA link)**:
+  - *Decisions*: Added `StudentCourseResultScreen` showing a single course's published marks, total, grade, and GP (or "Result not published yet") using `watchStudentPublishedResults(uid)` (matching `firestore.rules`: `studentId == uid && status == 'published'`). Exposed `StudentResultsScreen` (overall GPA/CGPA) from `StudentProfileTab` and surfaced exact stream errors.
+  - *Files changed*: `lib/features/student/results_screen.dart`, `lib/features/student/course_detail_screen.dart`, `lib/features/student/profile_tab.dart`, `PROGRESS.md`.
