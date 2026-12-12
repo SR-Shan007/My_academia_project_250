@@ -74,3 +74,6 @@
 - **Fix 2 (Teacher results entry sticky bar & status)**:
   - *Decisions*: Replaced per-row Save/Submit buttons in `ResultEntryTable` with a sticky bottom bar outside the scrolling table (`Save draft` + `Submit for approval` with confirmation and progress indicator), added course-level status badge (Draft grey, Submitted blue, Approved green, Rejected red with admin note, Published indigo), added `"Unsaved changes"` indicator and `PopScope` leave guard in `TeacherResultsEntryScreen`, and added `ResultService.saveTeacherResultsBatch` / `saveAdminResultsBatch`.
   - *Files changed*: `lib/core/theme.dart`, `lib/services/result_service.dart`, `lib/core/widgets/result_entry_table.dart`, `lib/features/teacher/results_entry_screen.dart`, `PROGRESS.md`.
+- **Fix 3 (Admin results entry & error handling)**:
+  - *Decisions*: Verified `AdminResultsPage` reuses `ResultEntryTable` (with the sticky bottom bar, status selector for `draft`/`approved`/`published`, and `Save`) alongside the existing Review & Publish flow, and `firestore.rules` allows `isAdmin()` full read/write on `/results/{resultId}` while restricting students to own `published` results. Added explicit `ErrorState` surfacing for course/student streams in `AdminResultsPage`.
+  - *Files changed*: `lib/features/admin/results_page.dart`, `PROGRESS.md`.

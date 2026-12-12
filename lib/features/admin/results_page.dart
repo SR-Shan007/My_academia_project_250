@@ -41,12 +41,22 @@ class _AdminResultsPageState extends State<AdminResultsPage> {
       child: StreamBuilder<List<CourseModel>>(
         stream: _courseService.watchAllCourses(),
         builder: (context, courseSnap) {
+          if (courseSnap.hasError) {
+            return ErrorState(
+              message: 'Could not load courses: ${courseSnap.error}',
+            );
+          }
           final courses = courseSnap.data ?? const <CourseModel>[];
           final courseMap = {for (final c in courses) c.id: c};
 
           return StreamBuilder<List<UserModel>>(
             stream: _userService.watchUsersByRole(AppRoles.student),
             builder: (context, studentSnap) {
+              if (studentSnap.hasError) {
+                return ErrorState(
+                  message: 'Could not load students: ${studentSnap.error}',
+                );
+              }
               final allStudents = studentSnap.data ?? const <UserModel>[];
               final studentMap = {for (final s in allStudents) s.uid: s};
 
