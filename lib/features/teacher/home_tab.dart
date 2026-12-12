@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/theme.dart';
+import '../../core/utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../models/course_model.dart';
 import '../../models/exam_model.dart';
@@ -26,20 +27,35 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
   final _examService = ExamService();
   int _retrySeed = 0;
 
+  String _greeting(String fullName) {
+    final hour = DateTime.now().hour;
+    final prefix = hour < 12
+        ? 'Good morning'
+        : (hour < 17 ? 'Good afternoon' : 'Good evening');
+    final first = fullName.trim().split(RegExp(r'\s+')).first;
+    return first.isEmpty ? prefix : '$prefix, $first';
+  }
+
+  Future<void> _refresh() async {
+    setState(() => _retrySeed++);
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<UserModel>();
+    final theme = Theme.of(context);
 
     return StreamBuilder<List<CourseModel>>(
       key: ValueKey(_retrySeed),
       stream: _courseService.watchTeacherCourses(user.uid),
       builder: (context, courseSnap) {
         if (courseSnap.connectionState == ConnectionState.waiting) {
-          return const LoadingView(message: 'Loading dashboard...');
+          return const LoadingView.list();
         }
         if (courseSnap.hasError) {
           return ErrorState(
-            message: 'Could not load your assigned courses.',
+            message: 'Could not load your assigned courses. Please try again.',
+            error: courseSnap.error,
             retry: () => setState(() => _retrySeed++),
           );
         }
@@ -48,42 +64,57 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
         final coursesById = {for (final c in courses) c.id: c};
         final courseIds = courses.map((c) => c.id).toSet();
 
-        return ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: StatCard(
-                    label: 'My Courses',
-                    value: '${courses.length}',
-                    icon: Icons.class_outlined,
-                  ),
+        return RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              Text(
+                _greeting(user.name),
+                style: theme.textTheme.headlineSmall,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                AppUtils.formatDate(DateTime.now()),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: StatCard(
-                    label: 'Notices',
-                    value: 'View',
-                    icon: Icons.campaign_outlined,
-                    color: AppColors.noticeEvent,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            TeacherNoticesScreen(courseIds: courseIds),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                children: [
+                  Expanded(
+                    child: StatCard(
+                      label: 'My Courses',
+                      value: '${courses.length}',
+                      icon: Icons.class_outlined,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.lg),
+                  Expanded(
+                    child: StatCard(
+                      label: 'Notices',
+                      value: 'View',
+                      icon: Icons.campaign_outlined,
+                      color: AppColors.noticeEvent,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              TeacherNoticesScreen(courseIds: courseIds),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SectionHeader(title: "Today's Classes"),
-            _buildClasses(user.uid, coursesById, todayOnly: true),
-            const SectionHeader(title: 'Upcoming Classes (Next 7 Days)'),
-            _buildClasses(user.uid, coursesById, todayOnly: false),
-            const SectionHeader(title: 'Upcoming Exams'),
-            _buildUpcomingExams(courseIds, coursesById),
-          ],
+                ],
+              ),
+              const SectionHeader(title: "Today's Classes"),
+              _buildClasses(user.uid, coursesById, todayOnly: true),
+              const SectionHeader(title: 'Upcoming Classes (Next 7 Days)'),
+              _buildClasses(user.uid, coursesById, todayOnly: false),
+              const SectionHeader(title: 'Upcoming Exams'),
+              _buildUpcomingExams(courseIds, coursesById),
+            ],
+          ),
         );
       },
     );
@@ -114,7 +145,7 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
       stream: _routineService.watchPublishedRoutines(),
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
-          return const LoadingView();
+          return const LoadingView.list(itemCount: 2);
         }
         if (snap.hasError) {
           return ErrorState(
@@ -155,9 +186,10 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
 
         if (occurrences.isEmpty) {
           return AppCard(
-            child: Text(
-              todayOnly
-                  ? 'No published classes scheduled for today.'
+            child: EmptyState(
+              icon: Icons.school_outlined,
+              message: todayOnly
+                  ? 'No classes today. Enjoy your day!'
                   : 'No published classes in the next 7 days.',
             ),
           );
@@ -169,12 +201,15 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
             final dt = entry.$2;
             final course = coursesById[r.courseId];
             return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
               child: EventTile(
                 type: EventTypes.classSession,
-                title: course != null ? '${course.code} — ${course.name}' : 'Class',
-                courseName: 'Room ${r.room} • ${r.startTime}–${r.endTime}',
+                title: course != null
+                    ? '${course.code} — ${course.name}'
+                    : 'Class',
+                courseName: 'Room ${r.room}',
                 dateTime: dt,
+                timeChip: '${r.startTime} - ${r.endTime}',
               ),
             );
           }).toList(),
@@ -188,7 +223,12 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
     Map<String, CourseModel> coursesById,
   ) {
     if (courseIds.isEmpty) {
-      return const AppCard(child: Text('No courses assigned yet.'));
+      return const AppCard(
+        child: EmptyState(
+          icon: Icons.quiz_outlined,
+          message: 'No courses assigned yet.',
+        ),
+      );
     }
     return StreamBuilder<List<ExamModel>>(
       stream: _examService.watchPublishedExams(),
@@ -205,20 +245,26 @@ class _TeacherHomeTabState extends State<TeacherHomeTab> {
             .toList();
 
         if (exams.isEmpty) {
-          return const AppCard(child: Text('No upcoming exams.'));
+          return const AppCard(
+            child: EmptyState(
+              icon: Icons.quiz_outlined,
+              message: 'No upcoming exams.',
+            ),
+          );
         }
 
         return Column(
           children: exams.map((e) {
             final course = coursesById[e.courseId];
             return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
               child: EventTile(
                 type: EventTypes.exam,
                 title:
                     '${course?.code ?? 'Course'} ${ExamTypes.label(e.examType)}',
-                courseName: 'Room ${e.room} • ${e.startTime}-${e.endTime}',
+                courseName: 'Room ${e.room}',
                 dateTime: e.startDateTime,
+                timeChip: '${e.startTime} - ${e.endTime}',
               ),
             );
           }).toList(),

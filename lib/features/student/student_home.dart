@@ -48,7 +48,12 @@ class _StudentHomeState extends State<StudentHome> {
               NotificationBell(courseIds: courseIds),
             ],
           ),
-          body: SafeArea(child: _tabs[_selectedIndex]),
+          body: SafeArea(
+            child: IndexedStack(
+              index: _selectedIndex,
+              children: _tabs,
+            ),
+          ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _selectedIndex,
             onDestinationSelected: (index) =>
