@@ -73,7 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ForgotPasswordScreen(
-          initialRole: kIsWeb ? null : _selectedSide,
+          initialRole: (!kIsWeb || devPreviewMode) ? _selectedSide : null,
         ),
       ),
     );
@@ -106,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isMobile = !kIsWeb;
+    final isMobile = !kIsWeb || devPreviewMode;
 
     final subtitle = isMobile
         ? (_isStudent
@@ -205,10 +205,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               : null,
                           prefixIcon: const Icon(Icons.email_outlined),
                         ),
-                        validator: isMobile
-                            ? (v) =>
-                                SustEmailParser.validateForSide(v, _selectedSide)
-                            : AppUtils.validateEmail,
+                        // Login does not validate email suffix; role comes from users/{uid}.
+                        validator: AppUtils.validateEmail,
                       ),
                       const SizedBox(height: AppSpacing.md),
                       TextFormField(

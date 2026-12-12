@@ -21,7 +21,9 @@ service cloud.firestore {
     }
 
     function isTeacherEmail() {
-      return tokenEmail().matches('^.+iict@sust\\.edu$');
+      return tokenEmail().matches('^.+iict@sust\\.edu$') ||
+        // DEV ONLY - remove before release
+        tokenEmail() in ['yourname+teacher@gmail.com'];
     }
 
     function userDoc() {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -83,11 +84,15 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         return;
       }
 
-      await auth.createProfileAfterVerification(
-        name: _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
-        department:
-            _deptCtrl.text.trim().isEmpty ? null : _deptCtrl.text.trim(),
-      );
+      final isSelfSignupEmail =
+          SustEmailParser.tryParse(auth.currentUser?.email) != null;
+      if ((!kIsWeb || devPreviewMode) && isSelfSignupEmail) {
+        await auth.createProfileAfterVerification(
+          name: _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
+          department:
+              _deptCtrl.text.trim().isEmpty ? null : _deptCtrl.text.trim(),
+        );
+      }
       if (mounted) {
         widget.onVerified();
       }

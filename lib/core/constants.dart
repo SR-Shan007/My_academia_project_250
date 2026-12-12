@@ -2,6 +2,9 @@
 /// MUST be set to false before production release / Hosting deploy.
 const bool devPreviewMode = true;
 
+// DEV ONLY - remove before release
+const List<String> devTeacherEmails = ['upoma2201@gmail.com'];
+
 class AppCollections {
   AppCollections._();
 

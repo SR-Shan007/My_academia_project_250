@@ -42,6 +42,21 @@ class SustEmailParser {
       throw const FormatException('Enter a valid SUST email address.');
     }
 
+    // DEV ONLY - remove before release
+    if (devTeacherEmails.contains(email)) {
+      return SustEmailInfo(
+        normalizedEmail: email,
+        role: AppRoles.teacher,
+      );
+    }
+
+    if (email.endsWith(teacherSuffix) && email.indexOf('@') > 0) {
+      return SustEmailInfo(
+        normalizedEmail: email,
+        role: AppRoles.teacher,
+      );
+    }
+
     if (email.endsWith(studentSuffix)) {
       final local = email.substring(0, email.length - studentSuffix.length);
       if (!_tenDigits.hasMatch(local)) {
@@ -56,13 +71,6 @@ class SustEmailParser {
         batch: local.substring(0, 4),
         deptCode: local.substring(4, 7),
         roll: local.substring(8, 10),
-      );
-    }
-
-    if (email.endsWith(teacherSuffix) && email.indexOf('@') > 0) {
-      return SustEmailInfo(
-        normalizedEmail: email,
-        role: AppRoles.teacher,
       );
     }
 
@@ -98,6 +106,10 @@ class SustEmailParser {
       return 'Email is required';
     }
     final email = value.trim().toLowerCase();
+    // DEV ONLY - remove before release
+    final isDevTeacher = devTeacherEmails.contains(email);
+    final isTeacherMatch =
+        isDevTeacher || (email.endsWith(teacherSuffix) && email.indexOf('@') > 0);
 
     if (selectedSide == AppRoles.student) {
       if (email.endsWith(studentSuffix)) {
@@ -107,13 +119,13 @@ class SustEmailParser {
         }
         return null;
       }
-      if (email.endsWith(teacherSuffix) && email.indexOf('@') > 0) {
+      if (isTeacherMatch) {
         return 'This looks like a Teacher email. Switch to Teacher or enter a @student.sust.edu email.';
       }
       return 'Use a 10-digit @student.sust.edu email, or switch to Teacher.';
     }
 
-    if (email.endsWith(teacherSuffix) && email.indexOf('@') > 0) {
+    if (isTeacherMatch) {
       return null;
     }
     if (email.endsWith(studentSuffix)) {

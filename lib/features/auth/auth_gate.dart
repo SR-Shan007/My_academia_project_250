@@ -87,7 +87,16 @@ class _AuthGateState extends State<AuthGate> {
 
             final user = profileSnapshot.data;
             if (user == null) {
-              // Verified user whose profile doc hasn't been created yet.
+              final isSelfSignupEmail =
+                  SustEmailParser.tryParse(firebaseUser.email) != null;
+              if ((kIsWeb && !devPreviewMode) || !isSelfSignupEmail) {
+                return _ProfileErrorScreen(
+                  message:
+                      'No user profile found in Firestore.\nCreate document users/${firebaseUser.uid} with role "admin" and active: true, then tap Retry.',
+                  onRetry: () => setState(() => _retrySeed++),
+                );
+              }
+              // Verified student/teacher whose profile doc hasn't been created yet.
               return VerifyEmailScreen(
                 alreadyVerified: true,
                 onVerified: () => setState(() => _retrySeed++),

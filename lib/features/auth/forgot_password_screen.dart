@@ -59,7 +59,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final role = kIsWeb ? null : (widget.initialRole ?? AppRoles.student);
+    final role = (kIsWeb && !devPreviewMode)
+        ? null
+        : (widget.initialRole ?? AppRoles.student);
     final emailHint = role != null ? SustEmailParser.hintForSide(role) : null;
     final emailLabel = role == null
         ? 'Email'

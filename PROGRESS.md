@@ -31,3 +31,7 @@
 - [x] **Phase 13 — Admin Routine & Conflict Detection**: `routine_page.dart` (Weekly Grid days×time slots + List view, teacher/room/batch conflicts on save & publish).
 - [x] **Phase 14 — Admin Exams, Materials, Notices, Results & Profile**: `exams_page.dart`, `materials_page.dart`, `notices_page.dart`, `results_page.dart`, `profile_page.dart`, plus `firestore.rules` (15 collections) and unit tests (`grading_test.dart`, `overlap_test.dart`, `email_parser_test.dart`).
 - [x] **Phase 15 — Admin Dashboard**: `dashboard_page.dart` (6 stat cards via `.count()`, `fl_chart` Bar & Pie charts, recent activities).
+
+## Manual Steps
+- Before release: empty `devTeacherEmails` and remove the allowlist line from `firestore.rules`, then redeploy rules.
+- Before release: set `devPreviewMode = false` in `lib/core/constants.dart` before deploying Admin Web to Firebase Hosting.

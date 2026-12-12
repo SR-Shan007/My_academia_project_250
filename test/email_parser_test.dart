@@ -81,5 +81,20 @@ void main() {
         contains('10-digit'),
       );
     });
+
+    // DEV ONLY - remove before release
+    test('accepts devTeacherEmails as teacher in parse and validateForSide', () {
+      final devEmail = devTeacherEmails.first;
+      final info = SustEmailParser.parse(devEmail.toUpperCase());
+      expect(info.role, AppRoles.teacher);
+      expect(
+        SustEmailParser.validateForSide(devEmail, AppRoles.teacher),
+        isNull,
+      );
+      expect(
+        SustEmailParser.validateForSide(devEmail, AppRoles.student),
+        contains('Switch to Teacher'),
+      );
+    });
   });
 }

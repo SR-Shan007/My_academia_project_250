@@ -139,7 +139,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (!kIsWeb) ...[
+                        if (!kIsWeb || devPreviewMode) ...[
                           SegmentedButton<String>(
                             segments: const [
                               ButtonSegment<String>(
