@@ -201,4 +201,142 @@ class ResultService {
       type: 'result',
     );
   }
+
+  /// Batch-saves teacher marks for a course (draft or submitted for approval).
+  Future<void> saveTeacherResultsBatch({
+    required String courseId,
+    required String courseCode,
+    required String semesterId,
+    required String teacherUid,
+    required List<ResultMarkInput> entries,
+    required bool submitForApproval,
+  }) async {
+    if (entries.isEmpty) return;
+    final status =
+        submitForApproval ? ResultStatus.submitted : ResultStatus.draft;
+    final batch = _firestore.batch();
+    final now = DateTime.now();
+
+    for (final entry in entries) {
+      final outcome = Grading.evaluate(
+        assignment: entry.assignment,
+        classTest: entry.classTest,
+        midterm: entry.midterm,
+        finalExam: entry.finalExam,
+      );
+      final id = ResultModel.docId(courseId, entry.studentId);
+      final model = ResultModel(
+        id: id,
+        courseId: courseId,
+        studentId: entry.studentId,
+        semesterId: semesterId,
+        assignment: entry.assignment,
+        classTest: entry.classTest,
+        midterm: entry.midterm,
+        finalExam: entry.finalExam,
+        total: outcome.total,
+        grade: outcome.grade,
+        gradePoint: outcome.gradePoint,
+        status: status,
+        rejectionNote: null,
+        updatedBy: teacherUid,
+        updatedAt: now,
+      );
+      batch.set(_results.doc(id), model.toMap());
+    }
+
+    await batch.commit();
+
+    if (submitForApproval) {
+      await _notificationService.send(
+        title: 'Results Submitted: $courseCode',
+        body:
+            'Marks for $courseCode (${entries.length} students) were submitted for admin review.',
+        type: 'result',
+        audienceRole: AppRoles.admin,
+        courseId: courseId,
+      );
+      await _activityService.log(
+        message: 'Submitted results for $courseCode (${entries.length} students)',
+        actorId: teacherUid,
+        type: 'result',
+      );
+    }
+  }
+
+  /// Batch-saves admin marks for a course directly in [status] (draft, approved, published).
+  Future<void> saveAdminResultsBatch({
+    required String courseId,
+    required String courseCode,
+    required String semesterId,
+    required String adminUid,
+    required List<ResultMarkInput> entries,
+    required String status,
+  }) async {
+    if (entries.isEmpty) return;
+    final batch = _firestore.batch();
+    final now = DateTime.now();
+
+    for (final entry in entries) {
+      final outcome = Grading.evaluate(
+        assignment: entry.assignment,
+        classTest: entry.classTest,
+        midterm: entry.midterm,
+        finalExam: entry.finalExam,
+      );
+      final id = ResultModel.docId(courseId, entry.studentId);
+      final model = ResultModel(
+        id: id,
+        courseId: courseId,
+        studentId: entry.studentId,
+        semesterId: semesterId,
+        assignment: entry.assignment,
+        classTest: entry.classTest,
+        midterm: entry.midterm,
+        finalExam: entry.finalExam,
+        total: outcome.total,
+        grade: outcome.grade,
+        gradePoint: outcome.gradePoint,
+        status: status,
+        rejectionNote: null,
+        updatedBy: adminUid,
+        updatedAt: now,
+      );
+      batch.set(_results.doc(id), model.toMap());
+    }
+
+    await batch.commit();
+
+    if (status == ResultStatus.published) {
+      await _notificationService.send(
+        title: 'Results Published: $courseCode',
+        body: 'Your results for $courseCode are now published.',
+        type: 'result',
+        audienceRole: AppRoles.student,
+        courseId: courseId,
+      );
+    }
+
+    await _activityService.log(
+      message: 'Saved $courseCode results ($status, ${entries.length} students)',
+      actorId: adminUid,
+      type: 'result',
+    );
+  }
+}
+
+class ResultMarkInput {
+  const ResultMarkInput({
+    required this.studentId,
+    this.assignment,
+    this.classTest,
+    this.midterm,
+    this.finalExam,
+  });
+
+  final String studentId;
+  final double? assignment;
+  final double? classTest;
+  final double? midterm;
+  final double? finalExam;
 }

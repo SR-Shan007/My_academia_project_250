@@ -56,21 +56,22 @@ class AppColors {
   static Color statusColor(String status) {
     switch (status) {
       case ResultStatus.published:
+        return noticeEvent; // Indigo
+      case ResultStatus.approved:
       case AttendanceStatus.present:
       case 'active':
-        return successGreen;
-      case ResultStatus.approved:
-        return classEvent;
+        return successGreen; // Green
       case ResultStatus.submitted:
+        return classEvent; // Blue
       case AttendanceStatus.leave:
         return warningAmber;
       case ResultStatus.rejected:
       case AttendanceStatus.absent:
       case 'inactive':
-        return examEvent;
+        return examEvent; // Red
       case ResultStatus.draft:
       default:
-        return const Color(0xFF616161);
+        return const Color(0xFF616161); // Grey
     }
   }
 }
