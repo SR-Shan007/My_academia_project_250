@@ -25,6 +25,8 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
   final _searchController = TextEditingController();
   String _query = '';
 
+  int _rowLimit = AppLayout.adminTableRowLimit;
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -53,18 +55,30 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: AppSpacing.md,
-                    runSpacing: AppSpacing.sm,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Courses & Semesters',
-                        style: theme.textTheme.headlineSmall,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Courses & Semesters',
+                              style: theme.textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Manage academic courses, assigned teachers, and semester offerings.',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
                         children: [
                           OutlinedButton.icon(
                             onPressed: () =>
@@ -72,7 +86,6 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
                             icon: const Icon(Icons.calendar_today_outlined),
                             label: const Text('Manage Semesters'),
                           ),
-                          const SizedBox(width: AppSpacing.sm),
                           FilledButton.icon(
                             onPressed: () => showAdminCourseFormDialog(
                               context,
@@ -92,8 +105,10 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
                     child: SearchField(
                       controller: _searchController,
                       hintText: 'Search by code, name, department...',
-                      onChanged: (v) =>
-                          setState(() => _query = v.trim().toLowerCase()),
+                      onChanged: (v) => setState(() {
+                        _query = v.trim().toLowerCase();
+                        _rowLimit = AppLayout.adminTableRowLimit;
+                      }),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -124,117 +139,161 @@ class _AdminCoursesPageState extends State<AdminCoursesPage> {
                         if (filtered.isEmpty) {
                           return const EmptyState(
                             icon: Icons.menu_book_outlined,
-                            message: 'No courses found.',
+                            title: 'No courses found',
+                            message: 'Add a course or clear your search.',
                           );
                         }
 
-                        final visible = filtered
-                            .take(AppLayout.adminTableRowLimit)
-                            .toList();
+                        final visible = filtered.take(_rowLimit).toList();
+                        final hasMore = filtered.length > visible.length;
 
-                        return AppCard(
-                          padding: EdgeInsets.zero,
-                          child: SingleChildScrollView(
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: DataTable(
-                                columns: const [
-                                  DataColumn(label: Text('Code')),
-                                  DataColumn(label: Text('Name')),
-                                  DataColumn(label: Text('Batch')),
-                                  DataColumn(label: Text('Credits')),
-                                  DataColumn(label: Text('Semester')),
-                                  DataColumn(label: Text('Teacher')),
-                                  DataColumn(label: Text('Status')),
-                                  DataColumn(label: Text('Actions')),
-                                ],
-                                rows: visible.map((c) {
-                                  return DataRow(
-                                    cells: [
-                                      DataCell(Text(c.code)),
-                                      DataCell(Text(c.name)),
-                                      DataCell(
-                                        Text(c.batch.isEmpty ? '-' : c.batch),
-                                      ),
-                                      DataCell(Text(c.formattedCredit)),
-                                      DataCell(Text(
-                                        semMap[c.semesterId] ?? c.semesterId,
-                                      )),
-                                      DataCell(Text(
-                                        teacherMap[c.teacherId] ?? 'Unassigned',
-                                      )),
-                                      DataCell(
-                                        StatusBadge(
-                                          status:
-                                              c.offered ? 'active' : 'inactive',
-                                          label: c.offered ? 'Offered' : 'Closed',
-                                        ),
-                                      ),
-                                      DataCell(
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            IconButton(
-                                              tooltip: 'Edit course',
-                                              icon: const Icon(
-                                                Icons.edit_outlined,
-                                                size: 20,
-                                              ),
-                                              onPressed: () =>
-                                                  showAdminCourseFormDialog(
-                                                context,
-                                                existing: c,
-                                                semesters: semesters,
-                                                teachers: teachers,
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: AppCard(
+                                padding: EdgeInsets.zero,
+                                child: SingleChildScrollView(
+                                  child: SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: DataTable(
+                                      columns: const [
+                                        DataColumn(label: Text('Code')),
+                                        DataColumn(label: Text('Name')),
+                                        DataColumn(label: Text('Batch')),
+                                        DataColumn(label: Text('Credits')),
+                                        DataColumn(label: Text('Semester')),
+                                        DataColumn(label: Text('Teacher')),
+                                        DataColumn(label: Text('Status')),
+                                        DataColumn(label: Text('Actions')),
+                                      ],
+                                      rows: visible.map((c) {
+                                        return DataRow(
+                                          cells: [
+                                            DataCell(Text(c.code)),
+                                            DataCell(Text(c.name)),
+                                            DataCell(
+                                              Text(
+                                                c.batch.isEmpty ? '-' : c.batch,
                                               ),
                                             ),
-                                            IconButton(
-                                              tooltip: 'Enroll students',
-                                              icon: const Icon(
-                                                Icons.group_add_outlined,
-                                                size: 20,
-                                              ),
-                                              onPressed: () =>
-                                                  showCourseEnrollmentsDialog(
-                                                context,
-                                                c,
+                                            DataCell(Text(c.formattedCredit)),
+                                            DataCell(
+                                              Text(
+                                                semMap[c.semesterId] ??
+                                                    c.semesterId,
                                               ),
                                             ),
-                                            IconButton(
-                                              tooltip: 'Delete course',
-                                              icon: const Icon(
-                                                Icons.delete_outline,
-                                                size: 20,
+                                            DataCell(
+                                              Text(
+                                                teacherMap[c.teacherId] ??
+                                                    'Unassigned',
                                               ),
-                                              onPressed: () async {
-                                                final ok =
-                                                    await ConfirmDialog.show(
-                                                  context,
-                                                  title: 'Delete Course',
-                                                  message:
-                                                      'Delete ${c.code} — ${c.name}?',
-                                                  confirmLabel: 'Delete',
-                                                  isDestructive: true,
-                                                );
-                                                if (ok) {
-                                                  await _courseService
-                                                      .deleteCourse(
-                                                    c.id,
-                                                    c.code,
-                                                    admin.uid,
-                                                  );
-                                                }
-                                              },
+                                            ),
+                                            DataCell(
+                                              StatusBadge(
+                                                status: c.offered
+                                                    ? 'active'
+                                                    : 'inactive',
+                                                label: c.offered
+                                                    ? 'Offered'
+                                                    : 'Closed',
+                                              ),
+                                            ),
+                                            DataCell(
+                                              PopupMenuButton<String>(
+                                                tooltip: 'Course actions',
+                                                icon: const Icon(
+                                                  Icons.more_vert,
+                                                  size: 20,
+                                                ),
+                                                onSelected: (action) async {
+                                                  switch (action) {
+                                                    case 'edit':
+                                                      await showAdminCourseFormDialog(
+                                                        context,
+                                                        existing: c,
+                                                        semesters: semesters,
+                                                        teachers: teachers,
+                                                      );
+                                                      break;
+                                                    case 'enroll':
+                                                      await showCourseEnrollmentsDialog(
+                                                        context,
+                                                        c,
+                                                      );
+                                                      break;
+                                                    case 'delete':
+                                                      final ok =
+                                                          await ConfirmDialog
+                                                              .show(
+                                                        context,
+                                                        title: 'Delete Course',
+                                                        message:
+                                                            'Delete ${c.code} — ${c.name}?',
+                                                        confirmLabel: 'Delete',
+                                                        isDestructive: true,
+                                                      );
+                                                      if (ok) {
+                                                        await _courseService
+                                                            .deleteCourse(
+                                                          c.id,
+                                                          c.code,
+                                                          admin.uid,
+                                                        );
+                                                      }
+                                                      break;
+                                                  }
+                                                },
+                                                itemBuilder: (_) => const [
+                                                  PopupMenuItem(
+                                                    value: 'edit',
+                                                    child: Text('Edit course'),
+                                                  ),
+                                                  PopupMenuItem(
+                                                    value: 'enroll',
+                                                    child:
+                                                        Text('Enroll students'),
+                                                  ),
+                                                  PopupMenuItem(
+                                                    value: 'delete',
+                                                    child:
+                                                        Text('Delete course'),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                           ],
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                }).toList(),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                            if (hasMore)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.only(top: AppSpacing.sm),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'Showing ${visible.length} of ${filtered.length} courses',
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                    TextButton(
+                                      onPressed: () => setState(
+                                        () => _rowLimit +=
+                                            AppLayout.adminTableRowLimit,
+                                      ),
+                                      child: const Text('Show more'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
                         );
                       },
                     ),

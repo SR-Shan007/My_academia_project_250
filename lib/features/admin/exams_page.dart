@@ -25,6 +25,8 @@ class _AdminExamsPageState extends State<AdminExamsPage> {
   final _courseService = CourseService();
   final _semesterService = SemesterService();
 
+  int _rowLimit = AppLayout.adminTableRowLimit;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -52,14 +54,34 @@ class _AdminExamsPageState extends State<AdminExamsPage> {
                     return const ErrorState(message: 'Could not load exams.');
                   }
                   final exams = examSnap.data ?? const <ExamModel>[];
+                  final visible = exams.take(_rowLimit).toList();
+                  final hasMore = exams.length > visible.length;
 
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Exams', style: theme.textTheme.headlineSmall),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Exams',
+                                  style: theme.textTheme.headlineSmall,
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  'Schedule midterm and final exams and manage publishing.',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                           FilledButton.icon(
                             onPressed: () => _openExamDialog(
                               context,
@@ -79,105 +101,180 @@ class _AdminExamsPageState extends State<AdminExamsPage> {
                         child: exams.isEmpty
                             ? const EmptyState(
                                 icon: Icons.event_note_outlined,
-                                message: 'No exams scheduled yet.',
+                                title: 'No exams scheduled yet',
+                                message: 'Use Schedule Exam to add one.',
                               )
-                            : AppCard(
-                                padding: EdgeInsets.zero,
-                                child: SingleChildScrollView(
-                                  child: SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: DataTable(
-                                      columns: const [
-                                        DataColumn(label: Text('Course')),
-                                        DataColumn(label: Text('Type')),
-                                        DataColumn(label: Text('Date')),
-                                        DataColumn(label: Text('Time')),
-                                        DataColumn(label: Text('Room')),
-                                        DataColumn(label: Text('Status')),
-                                        DataColumn(label: Text('Actions')),
-                                      ],
-                                      rows: exams
-                                          .take(AppLayout.adminTableRowLimit)
-                                          .map((e) {
-                                        final c = courseMap[e.courseId];
-                                        return DataRow(
-                                          cells: [
-                                            DataCell(Text(c?.code ?? e.courseId)),
-                                            DataCell(Text(
-                                              ExamTypes.label(e.examType),
-                                            )),
-                                            DataCell(Text(
-                                              AppUtils.formatShortDate(e.date),
-                                            )),
-                                            DataCell(Text(
-                                              '${e.startTime}–${e.endTime}',
-                                            )),
-                                            DataCell(Text(e.room)),
-                                            DataCell(
-                                              StatusBadge(
-                                                status: e.published
-                                                    ? 'published'
-                                                    : 'draft',
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: AppCard(
+                                      padding: EdgeInsets.zero,
+                                      child: SingleChildScrollView(
+                                        child: SingleChildScrollView(
+                                          scrollDirection: Axis.horizontal,
+                                          child: DataTable(
+                                            columns: const [
+                                              DataColumn(label: Text('Course')),
+                                              DataColumn(label: Text('Type')),
+                                              DataColumn(label: Text('Date')),
+                                              DataColumn(label: Text('Time')),
+                                              DataColumn(label: Text('Room')),
+                                              DataColumn(label: Text('Status')),
+                                              DataColumn(
+                                                label: Text('Actions'),
                                               ),
-                                            ),
-                                            DataCell(
-                                              Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  IconButton(
-                                                    tooltip: e.published
-                                                        ? 'Unpublish'
-                                                        : 'Publish',
-                                                    icon: Icon(
-                                                      e.published
-                                                          ? Icons.visibility_off_outlined
-                                                          : Icons.publish_outlined,
-                                                      size: 20,
-                                                    ),
-                                                    onPressed: () =>
-                                                        _examService.setPublished(
-                                                      exam: e,
-                                                      published: !e.published,
-                                                      courseCode:
-                                                          c?.code ?? e.courseId,
-                                                      actorId: admin.uid,
+                                            ],
+                                            rows: visible.map((e) {
+                                              final c = courseMap[e.courseId];
+                                              return DataRow(
+                                                cells: [
+                                                  DataCell(
+                                                    Text(c?.code ?? e.courseId),
+                                                  ),
+                                                  DataCell(
+                                                    Text(
+                                                      ExamTypes.label(
+                                                        e.examType,
+                                                      ),
                                                     ),
                                                   ),
-                                                  IconButton(
-                                                    tooltip: 'Edit exam',
-                                                    icon: const Icon(
-                                                      Icons.edit_outlined,
-                                                      size: 20,
-                                                    ),
-                                                    onPressed: () =>
-                                                        _openExamDialog(
-                                                      context,
-                                                      existing: e,
-                                                      courses: courses,
-                                                      semesters: semesters,
-                                                      existingExams: exams,
-                                                      courseMap: courseMap,
-                                                      actorId: admin.uid,
+                                                  DataCell(
+                                                    Text(
+                                                      AppUtils.formatShortDate(
+                                                        e.date,
+                                                      ),
                                                     ),
                                                   ),
-                                                  IconButton(
-                                                    tooltip: 'Delete exam',
-                                                    icon: const Icon(
-                                                      Icons.delete_outline,
-                                                      size: 20,
+                                                  DataCell(
+                                                    Text(
+                                                      '${e.startTime}–${e.endTime}',
                                                     ),
-                                                    onPressed: () => _examService
-                                                        .deleteExam(e.id),
+                                                  ),
+                                                  DataCell(Text(e.room)),
+                                                  DataCell(
+                                                    StatusBadge(
+                                                      status: e.published
+                                                          ? 'published'
+                                                          : 'draft',
+                                                    ),
+                                                  ),
+                                                  DataCell(
+                                                    PopupMenuButton<String>(
+                                                      tooltip: 'Exam actions',
+                                                      icon: const Icon(
+                                                        Icons.more_vert,
+                                                        size: 20,
+                                                      ),
+                                                      onSelected:
+                                                          (action) async {
+                                                        switch (action) {
+                                                          case 'publish':
+                                                            await _examService
+                                                                .setPublished(
+                                                              exam: e,
+                                                              published:
+                                                                  !e.published,
+                                                              courseCode:
+                                                                  c?.code ??
+                                                                      e.courseId,
+                                                              actorId:
+                                                                  admin.uid,
+                                                            );
+                                                            break;
+                                                          case 'edit':
+                                                            await _openExamDialog(
+                                                              context,
+                                                              existing: e,
+                                                              courses: courses,
+                                                              semesters:
+                                                                  semesters,
+                                                              existingExams:
+                                                                  exams,
+                                                              courseMap:
+                                                                  courseMap,
+                                                              actorId:
+                                                                  admin.uid,
+                                                            );
+                                                            break;
+                                                          case 'delete':
+                                                            final ok =
+                                                                await ConfirmDialog
+                                                                    .show(
+                                                              context,
+                                                              title:
+                                                                  'Delete Exam',
+                                                              message:
+                                                                  'Delete ${c?.code ?? e.courseId} ${ExamTypes.label(e.examType)}?',
+                                                              confirmLabel:
+                                                                  'Delete',
+                                                              isDestructive:
+                                                                  true,
+                                                            );
+                                                            if (ok) {
+                                                              await _examService
+                                                                  .deleteExam(
+                                                                e.id,
+                                                              );
+                                                            }
+                                                            break;
+                                                        }
+                                                      },
+                                                      itemBuilder: (_) => [
+                                                        PopupMenuItem(
+                                                          value: 'publish',
+                                                          child: Text(
+                                                            e.published
+                                                                ? 'Unpublish'
+                                                                : 'Publish',
+                                                          ),
+                                                        ),
+                                                        const PopupMenuItem(
+                                                          value: 'edit',
+                                                          child:
+                                                              Text('Edit exam'),
+                                                        ),
+                                                        const PopupMenuItem(
+                                                          value: 'delete',
+                                                          child: Text(
+                                                            'Delete exam',
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
                                                   ),
                                                 ],
-                                              ),
-                                            ),
-                                          ],
-                                        );
-                                      }).toList(),
+                                              );
+                                            }).toList(),
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  if (hasMore)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: AppSpacing.sm,
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            'Showing ${visible.length} of ${exams.length} exams',
+                                            style: theme.textTheme.bodySmall,
+                                          ),
+                                          TextButton(
+                                            onPressed: () => setState(
+                                              () => _rowLimit +=
+                                                  AppLayout.adminTableRowLimit,
+                                            ),
+                                            child: const Text('Show more'),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                ],
                               ),
                       ),
                     ],

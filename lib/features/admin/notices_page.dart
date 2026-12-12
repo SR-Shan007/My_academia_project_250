@@ -46,8 +46,26 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Notices', style: theme.textTheme.headlineSmall),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Notices',
+                              style: theme.textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Publish announcements targeted to batches, semesters, courses, or everyone.',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       FilledButton.icon(
                         onPressed: () => _openNoticeDialog(
                           context,
@@ -158,8 +176,19 @@ class _AdminNoticesPageState extends State<AdminNoticesPage> {
                                           Icons.delete_outline,
                                           size: 20,
                                         ),
-                                        onPressed: () => _noticeService
-                                            .deleteNotice(n.id),
+                                        onPressed: () async {
+                                          final ok = await ConfirmDialog.show(
+                                            context,
+                                            title: 'Delete Notice',
+                                            message: 'Delete "${n.title}"?',
+                                            confirmLabel: 'Delete',
+                                            isDestructive: true,
+                                          );
+                                          if (ok) {
+                                            await _noticeService
+                                                .deleteNotice(n.id);
+                                          }
+                                        },
                                       ),
                                     ],
                                   ),

@@ -35,6 +35,8 @@ class _AdminStudentsPageState extends State<AdminStudentsPage> {
   String _query = '';
   String? _batchFilter;
 
+  int _rowLimit = AppLayout.adminTableRowLimit;
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -87,6 +89,13 @@ class _AdminStudentsPageState extends State<AdminStudentsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Students', style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Manage enrolled students, batch assignments, and academic records.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                       const SizedBox(height: AppSpacing.md),
                       Wrap(
                         spacing: AppSpacing.md,
@@ -98,9 +107,10 @@ class _AdminStudentsPageState extends State<AdminStudentsPage> {
                             child: SearchField(
                               controller: _searchController,
                               hintText: 'Search by name, ID, email, dept...',
-                              onChanged: (v) => setState(
-                                () => _query = v.trim().toLowerCase(),
-                              ),
+                              onChanged: (v) => setState(() {
+                                _query = v.trim().toLowerCase();
+                                _rowLimit = AppLayout.adminTableRowLimit;
+                              }),
                             ),
                           ),
                           SizedBox(
@@ -123,8 +133,10 @@ class _AdminStudentsPageState extends State<AdminStudentsPage> {
                                   ),
                                 ),
                               ],
-                              onChanged: (v) =>
-                                  setState(() => _batchFilter = v),
+                              onChanged: (v) => setState(() {
+                                _batchFilter = v;
+                                _rowLimit = AppLayout.adminTableRowLimit;
+                              }),
                             ),
                           ),
                         ],
@@ -141,7 +153,9 @@ class _AdminStudentsPageState extends State<AdminStudentsPage> {
                                 : filtered.isEmpty
                                     ? const EmptyState(
                                         icon: Icons.school_outlined,
-                                        message: 'No students found.',
+                                        title: 'No students found',
+                                        message:
+                                            'Try clearing your search or batch filter.',
                                       )
                                     : _buildTable(
                                         context,
@@ -167,18 +181,11 @@ class _AdminStudentsPageState extends State<AdminStudentsPage> {
     Map<String, String> batchToSem,
     Map<String, String> semMap,
   ) {
-    final visible = filtered.take(AppLayout.adminTableRowLimit).toList();
+    final visible = filtered.take(_rowLimit).toList();
+    final hasMore = filtered.length > visible.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (filtered.length > AppLayout.adminTableRowLimit)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              'Showing first ${AppLayout.adminTableRowLimit} of ${filtered.length} students. Narrow your search or batch filter.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
         Expanded(
           child: AppCard(
             padding: EdgeInsets.zero,
@@ -217,42 +224,43 @@ class _AdminStudentsPageState extends State<AdminStudentsPage> {
                           ),
                         ),
                         DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: 'Edit dept / phone',
-                                icon: const Icon(Icons.edit_outlined, size: 20),
-                                onPressed: () =>
-                                    _openEditStudentDialog(context, s),
+                          PopupMenuButton<String>(
+                            tooltip: 'Student actions',
+                            icon: const Icon(Icons.more_vert, size: 20),
+                            onSelected: (action) {
+                              switch (action) {
+                                case 'edit':
+                                  _openEditStudentDialog(context, s);
+                                  break;
+                                case 'enroll':
+                                  _openEnrollDialog(context, s);
+                                  break;
+                                case 'history':
+                                  _openHistoryDialog(context, s, semMap);
+                                  break;
+                                case 'toggle':
+                                  _toggleActive(s);
+                                  break;
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Edit dept / phone'),
                               ),
-                              IconButton(
-                                tooltip: 'Enroll / Courses',
-                                icon: const Icon(
-                                  Icons.menu_book_outlined,
-                                  size: 20,
-                                ),
-                                onPressed: () => _openEnrollDialog(context, s),
+                              const PopupMenuItem(
+                                value: 'enroll',
+                                child: Text('Enroll / Courses'),
                               ),
-                              IconButton(
-                                tooltip: 'Academic History',
-                                icon: const Icon(
-                                  Icons.bar_chart_outlined,
-                                  size: 20,
-                                ),
-                                onPressed: () =>
-                                    _openHistoryDialog(context, s, semMap),
+                              const PopupMenuItem(
+                                value: 'history',
+                                child: Text('Academic History'),
                               ),
-                              IconButton(
-                                tooltip:
-                                    s.active ? 'Deactivate' : 'Activate',
-                                icon: Icon(
-                                  s.active
-                                      ? Icons.block
-                                      : Icons.check_circle_outline,
-                                  size: 20,
+                              PopupMenuItem(
+                                value: 'toggle',
+                                child: Text(
+                                  s.active ? 'Deactivate' : 'Activate',
                                 ),
-                                onPressed: () => _toggleActive(s),
                               ),
                             ],
                           ),
@@ -265,6 +273,25 @@ class _AdminStudentsPageState extends State<AdminStudentsPage> {
             ),
           ),
         ),
+        if (hasMore)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Showing ${visible.length} of ${filtered.length} students',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                TextButton(
+                  onPressed: () => setState(
+                    () => _rowLimit += AppLayout.adminTableRowLimit,
+                  ),
+                  child: const Text('Show more'),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

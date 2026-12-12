@@ -82,59 +82,60 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 );
               }
               final stats = snapshot.data!;
-              return Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.md,
-                children: [
-                  _statBox(
-                    StatCard(
-                      label: 'Total Students',
-                      value: '${stats.totalStudents}',
-                      icon: Icons.school_outlined,
-                      color: const Color(0xFF3F51B5),
-                    ),
-                  ),
-                  _statBox(
-                    StatCard(
-                      label: 'Total Teachers',
-                      value: '${stats.totalTeachers}',
-                      icon: Icons.person_outline,
-                      color: const Color(0xFF00897B),
-                    ),
-                  ),
-                  _statBox(
-                    StatCard(
-                      label: 'Total Courses',
-                      value: '${stats.totalCourses}',
-                      icon: Icons.menu_book_outlined,
-                      color: const Color(0xFF5E35B1),
-                    ),
-                  ),
-                  _statBox(
-                    StatCard(
-                      label: 'Total Semesters',
-                      value: '${stats.totalSemesters}',
-                      icon: Icons.calendar_today_outlined,
-                      color: const Color(0xFF1E88E5),
-                    ),
-                  ),
-                  _statBox(
-                    StatCard(
-                      label: 'Enrollments',
-                      value: '${stats.totalEnrollments}',
-                      icon: Icons.how_to_reg_outlined,
-                      color: const Color(0xFF2E7D32),
-                    ),
-                  ),
-                  _statBox(
-                    StatCard(
-                      label: 'Upcoming Exams',
-                      value: '${stats.upcomingExams}',
-                      icon: Icons.event_note_outlined,
-                      color: const Color(0xFFD32F2F),
-                    ),
-                  ),
-                ],
+              final cards = [
+                StatCard(
+                  label: 'Total Students',
+                  value: '${stats.totalStudents}',
+                  icon: Icons.school_outlined,
+                  color: const Color(0xFF3F51B5),
+                ),
+                StatCard(
+                  label: 'Total Teachers',
+                  value: '${stats.totalTeachers}',
+                  icon: Icons.person_outline,
+                  color: const Color(0xFF00897B),
+                ),
+                StatCard(
+                  label: 'Total Courses',
+                  value: '${stats.totalCourses}',
+                  icon: Icons.menu_book_outlined,
+                  color: const Color(0xFF5E35B1),
+                ),
+                StatCard(
+                  label: 'Total Semesters',
+                  value: '${stats.totalSemesters}',
+                  icon: Icons.calendar_today_outlined,
+                  color: const Color(0xFF1E88E5),
+                ),
+                StatCard(
+                  label: 'Enrollments',
+                  value: '${stats.totalEnrollments}',
+                  icon: Icons.how_to_reg_outlined,
+                  color: const Color(0xFF2E7D32),
+                ),
+                StatCard(
+                  label: 'Upcoming Exams',
+                  value: '${stats.upcomingExams}',
+                  icon: Icons.event_note_outlined,
+                  color: const Color(0xFFD32F2F),
+                ),
+              ];
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final cols = constraints.maxWidth >= 900
+                      ? 4
+                      : (constraints.maxWidth >= 520 ? 2 : 1);
+                  final itemWidth =
+                      (constraints.maxWidth - AppSpacing.md * (cols - 1)) /
+                          cols;
+                  return Wrap(
+                    spacing: AppSpacing.md,
+                    runSpacing: AppSpacing.md,
+                    children: cards
+                        .map((c) => SizedBox(width: itemWidth, child: c))
+                        .toList(),
+                  );
+                },
               );
             },
           ),
@@ -221,7 +222,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       leading: const Icon(Icons.bolt_outlined, size: 20),
                       title: Text(item.message),
                       trailing: Text(
-                        AppUtils.formatDateTime(item.createdAt),
+                        AppUtils.formatRelativeTime(item.createdAt),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -236,8 +237,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       ),
     );
   }
-
-  Widget _statBox(Widget child) => SizedBox(width: 240, child: child);
 }
 
 class _StudentsPerSemesterChart extends StatelessWidget {

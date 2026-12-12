@@ -48,8 +48,26 @@ class _AdminMaterialsPageState extends State<AdminMaterialsPage> {
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Study Materials', style: theme.textTheme.headlineSmall),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Study Materials',
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Manage lecture slides, notes, and reference links across courses.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   FilledButton.icon(
                     onPressed: () => _openMaterialDialog(
                       context,
@@ -118,7 +136,8 @@ class _AdminMaterialsPageState extends State<AdminMaterialsPage> {
                     if (filtered.isEmpty) {
                       return const EmptyState(
                         icon: Icons.folder_open_outlined,
-                        message: 'No study materials found.',
+                        title: 'No study materials found',
+                        message: 'Add a material or adjust your filters.',
                       );
                     }
 
@@ -136,37 +155,53 @@ class _AdminMaterialsPageState extends State<AdminMaterialsPage> {
                             subtitle: Text(
                               '${course?.code ?? m.courseId} • ${MaterialTypes.label(m.type)} • ${AppUtils.formatShortDate(m.createdAt)}',
                             ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: 'Open link',
-                                  icon: const Icon(Icons.open_in_new, size: 20),
-                                  onPressed: () =>
-                                      AppUtils.openExternalUrl(context, m.url),
+                            trailing: PopupMenuButton<String>(
+                              tooltip: 'Material actions',
+                              icon: const Icon(Icons.more_vert, size: 20),
+                              onSelected: (action) async {
+                                switch (action) {
+                                  case 'open':
+                                    await AppUtils.openExternalUrl(
+                                      context,
+                                      m.url,
+                                    );
+                                    break;
+                                  case 'edit':
+                                    await _openMaterialDialog(
+                                      context,
+                                      existing: m,
+                                      courses: courses,
+                                      courseMap: courseMap,
+                                      actorId: admin.uid,
+                                    );
+                                    break;
+                                  case 'delete':
+                                    final ok = await ConfirmDialog.show(
+                                      context,
+                                      title: 'Delete Material',
+                                      message: 'Delete "${m.title}"?',
+                                      confirmLabel: 'Delete',
+                                      isDestructive: true,
+                                    );
+                                    if (ok) {
+                                      await _materialService
+                                          .deleteMaterial(m.id);
+                                    }
+                                    break;
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                  value: 'open',
+                                  child: Text('Open link'),
                                 ),
-                                IconButton(
-                                  tooltip: 'Edit',
-                                  icon: const Icon(
-                                    Icons.edit_outlined,
-                                    size: 20,
-                                  ),
-                                  onPressed: () => _openMaterialDialog(
-                                    context,
-                                    existing: m,
-                                    courses: courses,
-                                    courseMap: courseMap,
-                                    actorId: admin.uid,
-                                  ),
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Text('Edit'),
                                 ),
-                                IconButton(
-                                  tooltip: 'Delete',
-                                  icon: const Icon(
-                                    Icons.delete_outline,
-                                    size: 20,
-                                  ),
-                                  onPressed: () =>
-                                      _materialService.deleteMaterial(m.id),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('Delete'),
                                 ),
                               ],
                             ),

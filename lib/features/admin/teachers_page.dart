@@ -22,6 +22,8 @@ class _AdminTeachersPageState extends State<AdminTeachersPage> {
   final _searchController = TextEditingController();
   String _query = '';
 
+  int _rowLimit = AppLayout.adminTableRowLimit;
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -39,13 +41,23 @@ class _AdminTeachersPageState extends State<AdminTeachersPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Teachers', style: theme.textTheme.headlineSmall),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Manage faculty profiles, course assignments, and account status.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: AppSpacing.md),
           SizedBox(
             width: 360,
             child: SearchField(
               controller: _searchController,
               hintText: 'Search by name, email, code, department...',
-              onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+              onChanged: (v) => setState(() {
+                _query = v.trim().toLowerCase();
+                _rowLimit = AppLayout.adminTableRowLimit;
+              }),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -74,87 +86,128 @@ class _AdminTeachersPageState extends State<AdminTeachersPage> {
                 if (filtered.isEmpty) {
                   return const EmptyState(
                     icon: Icons.person_outline,
-                    message: 'No teachers found.',
+                    title: 'No teachers found',
+                    message: 'Try clearing your search query.',
                   );
                 }
 
-                final visible =
-                    filtered.take(AppLayout.adminTableRowLimit).toList();
+                final visible = filtered.take(_rowLimit).toList();
+                final hasMore = filtered.length > visible.length;
 
-                return AppCard(
-                  padding: EdgeInsets.zero,
-                  child: SingleChildScrollView(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: DataTable(
-                        columns: const [
-                          DataColumn(label: Text('Name')),
-                          DataColumn(label: Text('Department')),
-                          DataColumn(label: Text('Phone')),
-                          DataColumn(label: Text('Email')),
-                          DataColumn(label: Text('Status')),
-                          DataColumn(label: Text('Actions')),
-                        ],
-                        rows: visible.map((t) {
-                          return DataRow(
-                            cells: [
-                              DataCell(Text(t.name)),
-                              DataCell(
-                                Text(t.department.isEmpty ? '-' : t.department),
-                              ),
-                              DataCell(Text(t.phone.isEmpty ? '-' : t.phone)),
-                              DataCell(Text(t.email)),
-                              DataCell(
-                                StatusBadge(
-                                  status: t.active ? 'active' : 'inactive',
-                                ),
-                              ),
-                              DataCell(
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      tooltip: 'Edit dept / phone',
-                                      icon: const Icon(
-                                        Icons.edit_outlined,
-                                        size: 20,
-                                      ),
-                                      onPressed: () =>
-                                          _openEditTeacherDialog(context, t),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Assign courses',
-                                      icon: const Icon(
-                                        Icons.menu_book_outlined,
-                                        size: 20,
-                                      ),
-                                      onPressed: () => _openAssignCoursesDialog(
-                                        context,
-                                        t,
-                                        admin.uid,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: AppCard(
+                        padding: EdgeInsets.zero,
+                        child: SingleChildScrollView(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: DataTable(
+                              columns: const [
+                                DataColumn(label: Text('Name')),
+                                DataColumn(label: Text('Department')),
+                                DataColumn(label: Text('Phone')),
+                                DataColumn(label: Text('Email')),
+                                DataColumn(label: Text('Status')),
+                                DataColumn(label: Text('Actions')),
+                              ],
+                              rows: visible.map((t) {
+                                return DataRow(
+                                  cells: [
+                                    DataCell(Text(t.name)),
+                                    DataCell(
+                                      Text(
+                                        t.department.isEmpty
+                                            ? '-'
+                                            : t.department,
                                       ),
                                     ),
-                                    IconButton(
-                                      tooltip: t.active
-                                          ? 'Deactivate'
-                                          : 'Activate',
-                                      icon: Icon(
-                                        t.active
-                                            ? Icons.block
-                                            : Icons.check_circle_outline,
-                                        size: 20,
+                                    DataCell(
+                                      Text(t.phone.isEmpty ? '-' : t.phone),
+                                    ),
+                                    DataCell(Text(t.email)),
+                                    DataCell(
+                                      StatusBadge(
+                                        status:
+                                            t.active ? 'active' : 'inactive',
                                       ),
-                                      onPressed: () => _toggleActive(t),
+                                    ),
+                                    DataCell(
+                                      PopupMenuButton<String>(
+                                        tooltip: 'Teacher actions',
+                                        icon: const Icon(
+                                          Icons.more_vert,
+                                          size: 20,
+                                        ),
+                                        onSelected: (action) {
+                                          switch (action) {
+                                            case 'edit':
+                                              _openEditTeacherDialog(
+                                                context,
+                                                t,
+                                              );
+                                              break;
+                                            case 'assign':
+                                              _openAssignCoursesDialog(
+                                                context,
+                                                t,
+                                                admin.uid,
+                                              );
+                                              break;
+                                            case 'toggle':
+                                              _toggleActive(t);
+                                              break;
+                                          }
+                                        },
+                                        itemBuilder: (_) => [
+                                          const PopupMenuItem(
+                                            value: 'edit',
+                                            child: Text('Edit dept / phone'),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 'assign',
+                                            child: Text('Assign courses'),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'toggle',
+                                            child: Text(
+                                              t.active
+                                                  ? 'Deactivate'
+                                                  : 'Activate',
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ],
-                                ),
-                              ),
-                            ],
-                          );
-                        }).toList(),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    if (hasMore)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.sm),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Showing ${visible.length} of ${filtered.length} teachers',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            TextButton(
+                              onPressed: () => setState(
+                                () => _rowLimit += AppLayout.adminTableRowLimit,
+                              ),
+                              child: const Text('Show more'),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 );
               },
             ),

@@ -162,6 +162,15 @@ class AppUtils {
 
   static String formatDateTime(DateTime date) => _dateTimeFormat.format(date);
 
+  static String formatRelativeTime(DateTime date) {
+    final diff = DateTime.now().difference(date);
+    if (diff.inSeconds < 60) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    return _shortDateFormat.format(date);
+  }
+
   static String formatDateKey(DateTime date) => _dateKeyFormat.format(date);
 
   static String formatTimeOfDay(TimeOfDay time) {

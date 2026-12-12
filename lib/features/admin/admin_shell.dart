@@ -129,7 +129,9 @@ class _AdminShellState extends State<AdminShell> {
   @override
   Widget build(BuildContext context) {
     final admin = context.watch<UserModel>();
+    final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
+    final useDrawer = width < 800;
     final extended = width >= 1100;
 
     return Scaffold(
@@ -146,31 +148,216 @@ class _AdminShellState extends State<AdminShell> {
             child: Center(
               child: Text(
                 admin.name,
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: theme.textTheme.bodyMedium,
               ),
             ),
           ),
         ],
       ),
+      drawer: useDrawer
+          ? Drawer(
+              child: SafeArea(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor:
+                                theme.colorScheme.primaryContainer,
+                            child: Icon(
+                              Icons.school,
+                              color: theme.colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'My Academia',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  'Admin Portal',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: _destinations.length,
+                        itemBuilder: (context, i) {
+                          final d = _destinations[i];
+                          final selected = i == _selectedIndex;
+                          return ListTile(
+                            leading: selected ? d.selectedIcon : d.icon,
+                            title: d.label,
+                            selected: selected,
+                            onTap: () {
+                              setState(() => _selectedIndex = i);
+                              Navigator.of(context).pop();
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.admin_panel_settings_outlined),
+                      title: Text(
+                        admin.name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        admin.email,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall,
+                      ),
+                      onTap: () {
+                        setState(() => _selectedIndex = 11);
+                        Navigator.of(context).pop();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
       body: Row(
         children: [
-          SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: MediaQuery.sizeOf(context).height - kToolbarHeight,
-              ),
-              child: IntrinsicHeight(
-                child: NavigationRail(
-                  selectedIndex: _selectedIndex,
-                  extended: extended,
-                  onDestinationSelected: (i) =>
-                      setState(() => _selectedIndex = i),
-                  destinations: _destinations,
+          if (!useDrawer) ...[
+            SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: MediaQuery.sizeOf(context).height - kToolbarHeight,
+                ),
+                child: IntrinsicHeight(
+                  child: NavigationRail(
+                    selectedIndex: _selectedIndex,
+                    extended: extended,
+                    leading: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.md,
+                        horizontal: AppSpacing.sm,
+                      ),
+                      child: extended
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.school,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Text(
+                                  'My Academia',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Icon(
+                              Icons.school,
+                              color: theme.colorScheme.primary,
+                            ),
+                    ),
+                    trailing: Expanded(
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: AppSpacing.md,
+                            left: AppSpacing.sm,
+                            right: AppSpacing.sm,
+                          ),
+                          child: extended
+                              ? InkWell(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadii.card),
+                                  onTap: () =>
+                                      setState(() => _selectedIndex = 11),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(AppSpacing.sm),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        CircleAvatar(
+                                          radius: 16,
+                                          backgroundColor: theme
+                                              .colorScheme.primaryContainer,
+                                          child: Text(
+                                            admin.name.isNotEmpty
+                                                ? admin.name[0].toUpperCase()
+                                                : 'A',
+                                            style: TextStyle(
+                                              color: theme.colorScheme
+                                                  .onPrimaryContainer,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: AppSpacing.sm),
+                                        SizedBox(
+                                          width: 120,
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                admin.name,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: theme
+                                                    .textTheme.labelMedium
+                                                    ?.copyWith(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              Text(
+                                                'Admin',
+                                                style:
+                                                    theme.textTheme.labelSmall,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : IconButton(
+                                  tooltip: admin.name,
+                                  icon: const Icon(
+                                    Icons.admin_panel_settings_outlined,
+                                  ),
+                                  onPressed: () =>
+                                      setState(() => _selectedIndex = 11),
+                                ),
+                        ),
+                      ),
+                    ),
+                    onDestinationSelected: (i) =>
+                        setState(() => _selectedIndex = i),
+                    destinations: _destinations,
+                  ),
                 ),
               ),
             ),
-          ),
-          const VerticalDivider(width: 1),
+            const VerticalDivider(width: 1),
+          ],
           Expanded(
             child: Align(
               alignment: Alignment.topCenter,
