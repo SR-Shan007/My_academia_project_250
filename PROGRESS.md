@@ -119,6 +119,9 @@
 - **Admin Web cache headers & StreamBuilder stability**:
   - *Decisions*: Added `Cache-Control: no-cache` headers in `firebase.json` for `/index.html`, `/flutter_service_worker.js`, `/main.dart.js`, `/flutter_bootstrap.js`, and `/version.json`. Cached Firestore streams in `initState()` across `AdminStudentsPage`, `AdminTeachersPage`, `AdminCoursesPage`, `AdminExamsPage`, `AdminMaterialsPage`, and `AdminNoticesPage` so `StreamBuilder`s are not recreated on search/filter `setState` rebuilds.
   - *Files changed*: `firebase.json`, `lib/features/admin/students_page.dart`, `lib/features/admin/teachers_page.dart`, `lib/features/admin/courses_page.dart`, `lib/features/admin/exams_page.dart`, `lib/features/admin/materials_page.dart`, `lib/features/admin/notices_page.dart`, `.gitignore`, `PROGRESS.md`.
+- **Admin creation from Admin Portal**:
+  - *Decisions*: Added `AuthService.createAdminAccount` using a temporary secondary `FirebaseApp` (`FirebaseAuth.instanceFor`) so creating a new admin account and sending its verification email never signs out the current admin, with automatic rollback (`newUser.delete()`) if the Firestore profile write fails. Added an **Admin Accounts** section (list, Activate/Deactivate for other admins, and **Create Admin** dialog) inside `AdminProfilePage` without changing `AdminShell` navigation indices. Updated `firestore.rules` so `isAdmin()` can create `users/{uid}` documents with `role == 'admin'` and `active == true`.
+  - *Files changed*: `firestore.rules`, `lib/services/auth_service.dart`, `lib/features/admin/profile_page.dart`, `PROGRESS.md`.
 
 ## Manual steps (for me)
 ```bash

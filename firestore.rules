@@ -67,16 +67,23 @@ service cloud.firestore {
     }
 
     // 1. users: self create requires email_verified == true, doc email == token email, and role matching SUST email regex (never admin).
+    // Existing verified admins may create new admin profiles from the Admin Portal.
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isActive());
-      allow create: if isEmailVerified() &&
+      allow create: if (
+        isAdmin() &&
+        request.resource.data.role == 'admin' &&
+        request.resource.data.active == true
+      ) || (
+        isEmailVerified() &&
         request.auth.uid == uid &&
         request.resource.data.email == tokenEmail() &&
         request.resource.data.active == true &&
         (
           (request.resource.data.role == 'student' && isStudentEmail()) ||
           (request.resource.data.role == 'teacher' && isTeacherEmail())
-        );
+        )
+      );
       allow update: if isAdmin() || (
         isEmailVerified() &&
         request.auth.uid == uid &&

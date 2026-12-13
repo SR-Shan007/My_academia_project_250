@@ -1,5 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
+import '../core/constants.dart';
 import '../core/utils.dart';
 import '../models/user_model.dart';
 import 'activity_service.dart';
@@ -195,6 +197,112 @@ class AuthService {
       throw AuthException(
         'Profile creation failed (${e.code}): ${e.message ?? 'Check Firestore rules.'}',
       );
+    }
+  }
+
+  /// Creates a new admin account from the Admin Portal using a temporary
+  /// secondary FirebaseApp so the currently signed-in admin stays logged in.
+  Future<UserModel> createAdminAccount({
+    required String name,
+    required String email,
+    required String password,
+    required String actorId,
+    String department = '',
+    String phone = '',
+  }) async {
+    final trimmedName = name.trim();
+    final normalizedEmail = email.trim().toLowerCase();
+    final trimmedDept = department.trim();
+    final trimmedPhone = phone.trim();
+
+    if (trimmedName.isEmpty) {
+      throw const AuthException('Full name is required.');
+    }
+    if (AppUtils.validateEmail(normalizedEmail) != null) {
+      throw const AuthException('Please enter a valid email address.');
+    }
+    if (password.length < 6) {
+      throw const AuthException('Password must be at least 6 characters.');
+    }
+
+    final secondaryAppName =
+        'admin_creator_${DateTime.now().microsecondsSinceEpoch}';
+    FirebaseApp? secondaryApp;
+    FirebaseAuth? secondaryAuth;
+
+    try {
+      secondaryApp = await Firebase.initializeApp(
+        name: secondaryAppName,
+        options: Firebase.app().options,
+      );
+      secondaryAuth = FirebaseAuth.instanceFor(app: secondaryApp);
+
+      final credential = await secondaryAuth.createUserWithEmailAndPassword(
+        email: normalizedEmail,
+        password: password,
+      );
+      final newUser = credential.user;
+      if (newUser == null) {
+        throw const AuthException(
+          'Account created, but user information is missing.',
+        );
+      }
+
+      await newUser.updateDisplayName(trimmedName);
+      await newUser.sendEmailVerification();
+
+      final profile = UserModel(
+        uid: newUser.uid,
+        name: trimmedName,
+        email: normalizedEmail,
+        role: AppRoles.admin,
+        active: true,
+        phone: trimmedPhone,
+        department: trimmedDept,
+        createdAt: DateTime.now(),
+      );
+
+      try {
+        await _userService.createUserDoc(profile);
+      } on FirebaseException catch (e) {
+        // Avoid leaving an orphaned Auth user if Firestore rules reject creation.
+        try {
+          await newUser.delete();
+        } catch (_) {}
+        if (e.code == 'permission-denied') {
+          throw const AuthException(
+            'Permission denied creating admin profile. Make sure updated firestore.rules are deployed.',
+          );
+        }
+        throw AuthException(
+          'Admin profile creation failed (${e.code}): ${e.message ?? 'Please try again.'}',
+        );
+      }
+
+      try {
+        await _activityService.log(
+          message: 'Created admin account: $trimmedName ($normalizedEmail)',
+          actorId: actorId,
+          type: 'user',
+        );
+      } catch (_) {
+        // Audit log is best-effort and should not fail account creation.
+      }
+
+      return profile;
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapAuthError(e));
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      throw AuthException('Could not create admin account: $e');
+    } finally {
+      try {
+        await secondaryAuth?.signOut();
+      } catch (_) {}
+      try {
+        await secondaryApp?.delete();
+      } catch (_) {}
     }
   }
 
